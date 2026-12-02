@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "status": "rendered key-pose studies; not gameplay integrated",
+  "size": [
+    1536,
+    1024
+  ],
+  "cellSize": [
+    512,
+    512
+  ],
+  "facing": "right",
+  "sheets": [
+    "jack-frost-combat-v1.png",
+    "old-man-winter-combat-v1.png",
+    "abominable-combat-v1.png",
+    "ghosts-of-christmas-combat-v1.png"
+  ],
+  "frames": [
+    {
+      "state": "ready",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ]
+    },
+    {
+      "state": "punch",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ]
+    },
+    {
+      "state": "kick",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ]
+    },
+    {
+      "state": "crouch_block",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ]
+    },
+    {
+      "state": "hit_recoil",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ]
+    },
+    {
+      "state": "knockout",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ]
+    }
+  ],
+  "notes": "Cell rectangles are source crops, not hitboxes. Align pivots and verify scale before animation. Ghost is one entity with three aspects, not three separate characters.",
+  "overrides": {
+    "abominable-combat-v1.png": {
+      "knockout": {
+        "rect": [
+          992,
+          740,
+          544,
+          284
+        ],
+        "note": "Wider lower-right crop includes the full fallen silhouette; anchor separately."
+      }
+    }
+  }
+}

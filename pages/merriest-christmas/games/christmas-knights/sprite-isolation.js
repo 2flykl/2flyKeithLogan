@@ -1,0 +1,10 @@
+(function(root){
+function components(data,w,h,threshold=24){const labels=new Int32Array(w*h),queue=new Int32Array(w*h),parts=[];let id=0;for(let p=0;p<w*h;p++){if(labels[p]||data[p*4+3]<threshold)continue;id++;let n=0,end=1;queue[0]=p;labels[p]=id;let x0=w,y0=h,x1=0,y1=0;while(n<end){const i=queue[n++],x=i%w,y=(i/w)|0;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);for(const j of [i-w,i+w,i-1,i+1]){if(j<0||j>=w*h||Math.abs(j%w-x)>1||labels[j]||data[j*4+3]<threshold)continue;labels[j]=id;queue[end++]=j;}}parts.push({id,area:end,x:x0,y:y0,w:x1-x0+1,h:y1-y0+1});}return {labels,parts};}
+
+function isolate(data,w,h,count=6){const {labels,parts}=components(data,w,h);const main=parts.filter(p=>p.area>10000).sort((a,b)=>b.area-a.area).slice(0,count);if(main.length!==count)throw Error('Expected '+count+' separated pose silhouettes');const vertical=main.slice().sort((a,b)=>a.y-b.y),ordered=[];for(let i=0;i<count;i+=3)ordered.push(...vertical.slice(i,i+3).sort((a,b)=>a.x-b.x));return ordered.map(p=>{const pad=6,x=Math.max(0,p.x-pad),y=Math.max(0,p.y-pad),width=Math.min(w,p.x+p.w+pad)-x,height=Math.min(h,p.y+p.h+pad)-y,mask=new Uint8Array(width*height);for(let yy=0;yy<height;yy++)for(let xx=0;xx<width;xx++)if(labels[(y+yy)*w+x+xx]===p.id)mask[yy*width+xx]=1;
+ // Preserve soft alpha fringe near this silhouette, never another pose's pixels.
+ let grown=mask;for(let step=0;step<3;step++){const next=grown.slice();for(let yy=1;yy<height-1;yy++)for(let xx=1;xx<width-1;xx++){const i=yy*width+xx;if(grown[i]){next[i-1]=next[i+1]=next[i-width]=next[i+width]=1;}}grown=next;}
+ const pixels=new Uint8ClampedArray(width*height*4);for(let yy=0;yy<height;yy++)for(let xx=0;xx<width;xx++){const i=yy*width+xx,src=(y+yy)*w+x+xx;if(!grown[i]||(labels[src]&&labels[src]!==p.id))continue;pixels.set(data.subarray(src*4,src*4+4),i*4);}return {x,y,width,height,pixels,part:p};});}
+
+if(typeof module!=='undefined')module.exports={components,isolate};else root.SpriteIsolation={components,isolate};
+})(typeof window!=='undefined'?window:globalThis);

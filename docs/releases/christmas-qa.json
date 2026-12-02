@@ -1,0 +1,15 @@
+{
+  "audio": true,
+  "nextTrack": true,
+  "video": true,
+  "arcadeViewer": true,
+  "neighborFeatured": true,
+  "overflow": false,
+  "games": [
+    "games/christmas-on-the-block/index.html",
+    "games/mt-crumpit/index.html",
+    "games/christmas-knights/index.html"
+  ],
+  "errors": [],
+  "bad": []
+}

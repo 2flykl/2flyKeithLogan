@@ -1,0 +1,8 @@
+import * as T from './vendor/three.module.min.js';
+// Directional frost follows each model's real surface normals, rather than a white silhouette overlay.
+export function frost(material){material.roughness=.88;material.onBeforeCompile=s=>{s.vertexShader='varying vec3 frostNormal;varying vec3 frostPosition;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfrostNormal=normalize(mat3(modelMatrix)*normal);frostPosition=(modelMatrix*vec4(position,1.)).xyz;');s.fragmentShader='varying vec3 frostNormal;varying vec3 frostPosition;\n'+s.fragmentShader;s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+float flake=sin(frostPosition.x*31.)*cos(frostPosition.z*37.)*.1;
+float cover=smoothstep(.05,.48,frostNormal.y+flake);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.81,.88,.94),cover*.94);`);};material.needsUpdate=true;return material;}
+export function finishHero(group){const texture=new T.TextureLoader().load('assets/xr-mark.svg');texture.colorSpace=T.SRGBColorSpace;const badgeMaterial=new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false});for(const side of[-1,1]){const badge=new T.Mesh(new T.PlaneGeometry(.65,.23),badgeMaterial);badge.position.set(side*.754,.77,-.48);badge.rotation.y=side*Math.PI/2;group.add(badge)}
+group.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(m.name.includes('Woven')||m.name.includes('fabric')){m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=.86;');};} });}

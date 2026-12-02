@@ -1,5 +1,160 @@
 [
   {
+    "id": "merriest-christmas",
+    "title": "Aye I Wish You the Merriest Christmas",
+    "cover": "assets/music/upcoming/merriest-christmas-enhanced.png",
+    "status": "Available now",
+    "music": true,
+    "upcoming": false,
+    "featured": true,
+    "explore": true,
+    "subtitle": "18 songs Â· 7 films Â· 3 playable Christmas worlds",
+    "description": "Come in from the cold. A little snow. A warm record. A whole world of Christmas.",
+    "accent": "#A23946",
+    "accent2": "#34151A",
+    "word": "MERRIEST",
+    "experience": "pages/merriest-christmas/index.html#play",
+    "poster": "pages/merriest-christmas/assets/projector-room.png",
+    "audio": "pages/merriest-christmas/audio/Aye%20I%20Wish%20You%20the%20Merriest%20Christmas.mp3",
+    "video": "https://2flykl.github.io/2flyKeithLogan/pages/merriest-christmas/videos/Merriest-Christmas-19MB.mp4",
+    "tracks": [
+      {
+        "id": "christmas-1",
+        "title": "Aye I Wish You the Merriest Christmas",
+        "audio": "pages/merriest-christmas/audio/Aye%20I%20Wish%20You%20the%20Merriest%20Christmas.mp3"
+      },
+      {
+        "id": "christmas-2",
+        "title": "Don't Ya Know",
+        "audio": "pages/merriest-christmas/audio/Don%27t%20Ya%20Know.mp3"
+      },
+      {
+        "id": "christmas-3",
+        "title": "Let's Say We (Just Say We Have a Merry Christmas)",
+        "audio": "pages/merriest-christmas/audio/Let%27s%20Say%20We%20%28Just%20Say%20We%20Have%20a%20Merry%20Christmas%29.mp3"
+      },
+      {
+        "id": "christmas-4",
+        "title": "Even If It Doesn't Snow on Christmas",
+        "audio": "pages/merriest-christmas/audio/Even%20If%20It%20Doesn%27t%20Snow%20on%20Christmas.mp3"
+      },
+      {
+        "id": "christmas-5",
+        "title": "Gifted",
+        "audio": "pages/merriest-christmas/audio/Gifted.mp3"
+      },
+      {
+        "id": "christmas-6",
+        "title": "Last Minute Shopper",
+        "audio": "pages/merriest-christmas/audio/Last%20Minute%20Shopper.mp3"
+      },
+      {
+        "id": "christmas-7",
+        "title": "The Merriest (Jazztrumental)",
+        "audio": "pages/merriest-christmas/audio/The%20Merriest%20%28Jazztrumental%29.mp3"
+      },
+      {
+        "id": "christmas-8",
+        "title": "Ballin' like a Grinch",
+        "audio": "pages/merriest-christmas/audio/Ballin%27%20like%20a%20Grinch.mp3"
+      },
+      {
+        "id": "christmas-9",
+        "title": "Millennial Blues",
+        "audio": "pages/merriest-christmas/audio/Millennial%20Blues.mp3"
+      },
+      {
+        "id": "christmas-10",
+        "title": "Merriest Christmas",
+        "audio": "pages/merriest-christmas/audio/Merriest%20Christmas.mp3"
+      },
+      {
+        "id": "christmas-11",
+        "title": "12 Drummer Drumming",
+        "audio": "pages/merriest-christmas/audio/12%20Drummer%20Drumming.mp3"
+      },
+      {
+        "id": "christmas-12",
+        "title": "Winter's Song",
+        "audio": "pages/merriest-christmas/audio/Winter%27s%20Song.mp3"
+      },
+      {
+        "id": "christmas-13",
+        "title": "Hot Cocoa",
+        "audio": "pages/merriest-christmas/audio/Hot%20Cocoa.mp3"
+      },
+      {
+        "id": "christmas-14",
+        "title": "Light the Christmas Tree",
+        "audio": "pages/merriest-christmas/audio/Light%20the%20Christmas%20Tree.mp3"
+      },
+      {
+        "id": "christmas-15",
+        "title": "Your Christmas Time",
+        "audio": "pages/merriest-christmas/audio/Your%20Christmas%20Time%20%281%29.mp3"
+      },
+      {
+        "id": "christmas-16",
+        "title": "Slow Dancing at Christmas Time",
+        "audio": "pages/merriest-christmas/audio/Slow%20Dancing%20at%20Christmas%20Time.mp3"
+      },
+      {
+        "id": "christmas-17",
+        "title": "Until Next Year",
+        "audio": "pages/merriest-christmas/audio/Until%20Next%20Year.mp3"
+      },
+      {
+        "id": "christmas-18",
+        "title": "Behold the Messiah",
+        "audio": "pages/merriest-christmas/audio/Behold%20the%20Messiah.mp3"
+      }
+    ],
+    "clips": [
+      {
+        "title": "Aye I Wish You the Merriest Christmas",
+        "src": "https://2flykl.github.io/2flyKeithLogan/pages/merriest-christmas/videos/Aye%20I%20Wish%20You%20The%20Merriest%20Christmas.mp4",
+        "poster": "pages/merriest-christmas/assets/projector-room.png",
+        "type": "MUSIC VIDEO"
+      },
+      {
+        "title": "Hershey Remix",
+        "src": "https://2flykl.github.io/2flyKeithLogan/pages/merriest-christmas/videos/Merriest-Christmas-19MB.mp4",
+        "poster": "pages/merriest-christmas/assets/projector-room.png",
+        "type": "MUSIC VIDEO"
+      },
+      {
+        "title": "Don't Ya Know",
+        "src": "https://2flykl.github.io/2flyKeithLogan/pages/merriest-christmas/videos/Dont%20Ya%20Know.mp4",
+        "poster": "pages/merriest-christmas/assets/projector-room.png",
+        "type": "MUSIC VIDEO"
+      },
+      {
+        "title": "Campbellâ€™s Remix",
+        "src": "https://2flykl.github.io/2flyKeithLogan/pages/merriest-christmas/videos/LetItSnowman_soupFinal-under-19MB.mp4",
+        "poster": "pages/merriest-christmas/assets/projector-room.png",
+        "type": "MUSIC VIDEO"
+      },
+      {
+        "title": "Last Minute Shopper",
+        "src": "https://2flykl.github.io/2flyKeithLogan/pages/merriest-christmas/videos/Last%20Minute%20Shopper.mp4",
+        "poster": "pages/merriest-christmas/assets/projector-room.png",
+        "type": "MUSIC VIDEO"
+      },
+      {
+        "title": "The Merriest (Jazztrumental)",
+        "src": "https://2flykl.github.io/2flyKeithLogan/pages/merriest-christmas/videos/The%20Merriest%20Jazztrumental.mp4",
+        "poster": "pages/merriest-christmas/assets/projector-room.png",
+        "type": "MUSIC VIDEO"
+      },
+      {
+        "title": "Ballinâ€™ Like a Grinch",
+        "src": "https://2flykl.github.io/2flyKeithLogan/pages/merriest-christmas/videos/Ballin%27%20Like%20a%20Grinch.mp4",
+        "poster": "pages/merriest-christmas/assets/projector-room.png",
+        "type": "MUSIC VIDEO"
+      }
+    ]
+  },
+  {
     "id": "fire",
     "title": "Thru the Fire",
     "subtitle": "Survival · rebuilding · purpose",

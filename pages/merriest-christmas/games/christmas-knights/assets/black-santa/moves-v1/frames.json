@@ -1,0 +1,194 @@
+{
+  "character": "Black Santa — Sovereign Root",
+  "version": 1,
+  "status": "key-pose studies; not integrated into gameplay",
+  "facing": "right",
+  "size": [
+    1536,
+    1024
+  ],
+  "cellSize": [
+    512,
+    512
+  ],
+  "notes": "Cell rectangles verified against sheet layout. Pivots and consistent character scaling require animation alignment; these are not hitboxes. Staff/hand continuity needs cleanup before interpolation.",
+  "sheets": [
+    {
+      "file": "black-santa-locomotion-v1.png",
+      "frames": [
+        {
+          "state": "idle_guard",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ]
+        },
+        {
+          "state": "walk_contact_a",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ]
+        },
+        {
+          "state": "walk_passing",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ]
+        },
+        {
+          "state": "walk_contact_b",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ]
+        },
+        {
+          "state": "crouch",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ]
+        },
+        {
+          "state": "jump_apex",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ]
+        }
+      ]
+    },
+    {
+      "file": "black-santa-strikes-v1.png",
+      "frames": [
+        {
+          "state": "jab_startup",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ]
+        },
+        {
+          "state": "jab_contact",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ]
+        },
+        {
+          "state": "jab_recovery",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ]
+        },
+        {
+          "state": "front_kick_contact",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ]
+        },
+        {
+          "state": "uppercut_contact",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ]
+        },
+        {
+          "state": "staff_thrust_contact",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ]
+        }
+      ]
+    },
+    {
+      "file": "black-santa-defense-v1.png",
+      "frames": [
+        {
+          "state": "standing_block",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ]
+        },
+        {
+          "state": "crouch_block",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ]
+        },
+        {
+          "state": "hit_recoil",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ]
+        },
+        {
+          "state": "landing_getup",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ]
+        },
+        {
+          "state": "throw_reach",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ]
+        },
+        {
+          "state": "knockdown",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ]
+        }
+      ]
+    }
+  ]
+}

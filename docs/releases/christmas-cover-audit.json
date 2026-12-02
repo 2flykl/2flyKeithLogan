@@ -1,0 +1,255 @@
+[
+  {
+    "id": "fire",
+    "title": "Thru the Fire",
+    "cover": "assets/covers/thru-the-fire-cover.png?v=1.1",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/fire.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "streams",
+    "title": "Streams",
+    "cover": "https://static.wixstatic.com/media/85e419_f1790cd4078f4745b6bcd2483b0fa5e9~mv2.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/streams.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "africa",
+    "title": "I Woke Up in Africa",
+    "cover": "https://static.wixstatic.com/media/85e419_d386a1b9fadc48d788bbb0d8da976d7e~mv2.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/africa.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "away",
+    "title": "I Was Away",
+    "cover": "https://static.wixstatic.com/media/85e419_0837ebc9c84047b4bb967f5fa5da0a53~mv2.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/away.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "gettin",
+    "title": "Gettin It",
+    "cover": "assets/music/maxi-singles/gettin.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/gettin.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "artificial-love",
+    "title": "Artificial Love",
+    "cover": "assets/music/artificial-love/cover.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/artificial-love.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "soundtrack-2026",
+    "title": "2flyKeithLogan.com Soundtrack (2026)",
+    "cover": "assets/music/soundtrack-2026/cover.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/soundtrack-2026.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "africa-soundtrack",
+    "title": "I Woke Up In Africa (soundtrack)",
+    "cover": "assets/music/i-woke-up-in-africa/cover.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/africa-soundtrack.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "guns-and-butter",
+    "title": "Guns and Butter",
+    "cover": "assets/music/maxi-singles/guns-and-butter.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/guns-and-butter.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "soulmates",
+    "title": "Soulmates",
+    "cover": "assets/music/maxi-singles/soulmates.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/soulmates.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "too-fast",
+    "title": "Too Fast",
+    "cover": "assets/music/maxi-singles/too-fast.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/too-fast.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "black-and-gifted",
+    "title": "Black and Gifted",
+    "cover": "assets/music/maxi-singles/black-and-gifted.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/black-and-gifted.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "lets-ride",
+    "title": "Let's Ride",
+    "cover": "assets/music/maxi-singles/lets-ride.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/lets-ride.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "thats-gross",
+    "title": "That's Gross",
+    "cover": "assets/music/maxi-singles/thats-gross.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/thats-gross.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "upcoming-merriest-christmas",
+    "title": "Aye I Wish You the Merriest Christmas",
+    "cover": "assets/music/upcoming/merriest-christmas.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/upcoming-merriest-christmas.png",
+    "size": [
+      1000,
+      1000
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "upcoming-bad-boy-laroy",
+    "title": "Bad Boy Laroy: Alter Ego of an Alter Ego",
+    "cover": "assets/music/upcoming/bad-boy-laroy.jpg",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/upcoming-bad-boy-laroy.jpg",
+    "size": [
+      1000,
+      1000
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "upcoming-better-late-than-never",
+    "title": "Better Late Than Never",
+    "cover": "assets/music/upcoming/better-late-than-never.jpg",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/upcoming-better-late-than-never.jpg",
+    "size": [
+      1000,
+      1000
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "upcoming-youngstown-pride",
+    "title": "The Youngstown Pride",
+    "cover": "assets/music/upcoming/youngstown-pride.jpg",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/upcoming-youngstown-pride.jpg",
+    "size": [
+      1000,
+      1000
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "upcoming-flyzone",
+    "title": "Flyzone",
+    "cover": "assets/music/upcoming/flyzone.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/upcoming-flyzone.png",
+    "size": [
+      1000,
+      1000
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "upcoming-ghetto-gumbo",
+    "title": "Ghetto Gumbo",
+    "cover": "assets/music/upcoming/ghetto-gumbo.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/upcoming-ghetto-gumbo.png",
+    "size": [
+      1333,
+      1000
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "upcoming-my-city-crazy",
+    "title": "My City Crazy",
+    "cover": "assets/music/upcoming/my-city-crazy.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/upcoming-my-city-crazy.png",
+    "size": [
+      1000,
+      1000
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "upcoming-ohydro",
+    "title": "Ohydro",
+    "cover": "assets/music/upcoming/ohydro.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/upcoming-ohydro.png",
+    "size": [
+      1000,
+      1000
+    ],
+    "needsUpscale": false
+  },
+  {
+    "id": "upcoming-please-believe-it",
+    "title": "Please Believe It!!",
+    "cover": "assets/music/upcoming/please-believe-it.png",
+    "file": "C:\\Users\\2flyk\\Documents\\ChatGPT\\2flyKeithLogan.com\\work\\cover-audit/upcoming-please-believe-it.png",
+    "size": [
+      1000,
+      1000
+    ],
+    "needsUpscale": false
+  }
+]

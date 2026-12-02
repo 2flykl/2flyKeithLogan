@@ -1,0 +1,2 @@
+// Slab intersection returns first contact along a swept segment, including start-inside.
+export function segmentBox(a,b,c,r){let enter=0,exit=1;for(let i=0;i<3;i++){const delta=b[i]-a[i],lo=c[i]-r[i],hi=c[i]+r[i];if(Math.abs(delta)<1e-9){if(a[i]<lo||a[i]>hi)return null;continue;}let t0=(lo-a[i])/delta,t1=(hi-a[i])/delta;if(t0>t1)[t0,t1]=[t1,t0];enter=Math.max(enter,t0);exit=Math.min(exit,t1);if(enter>exit)return null;}return enter;}
