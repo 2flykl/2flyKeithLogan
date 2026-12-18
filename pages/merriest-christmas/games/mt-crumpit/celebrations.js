@@ -27,16 +27,22 @@ export function resident(index){
  }
  return g;
 }
-let shadowMaterial;
+let shadowMaterial,warmPoolMaterial;
 function contactShadow(){
  if(shadowMaterial)return shadowMaterial;
  const c=document.createElement('canvas');c.width=c.height=96;const ctx=c.getContext('2d'),grad=ctx.createRadialGradient(48,48,4,48,48,47);
  grad.addColorStop(0,'rgba(27,29,55,.55)');grad.addColorStop(.55,'rgba(28,37,66,.3)');grad.addColorStop(1,'rgba(28,37,66,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,96,96);
  shadowMaterial=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false});return shadowMaterial;
 }
+function warmLightPool(){
+ if(warmPoolMaterial)return warmPoolMaterial;
+ const c=document.createElement('canvas');c.width=c.height=96;const ctx=c.getContext('2d'),grad=ctx.createRadialGradient(48,48,4,48,48,46);
+ grad.addColorStop(0,'rgba(255,216,120,.72)');grad.addColorStop(.45,'rgba(255,184,84,.34)');grad.addColorStop(1,'rgba(255,168,64,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,96,96);
+ warmPoolMaterial=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,blending:T.AdditiveBlending,depthWrite:false});return warmPoolMaterial;
+}
 export function makeAddress(kind){
  const root=new T.Group(),base=addressProps(kind),dormant=base.clone();
- dormant.traverse(o=>{if(!o.isMesh)return;const m=o.material.clone();m.emissive?.setHex(0);m.color.multiplyScalar(.55);o.material=m;});
+ dormant.traverse(o=>{if(!o.isMesh)return;const m=o.material.clone();if((m.emissiveIntensity||0)<.6){m.emissive?.setHex(0);m.color.multiplyScalar(.72);}o.material=m;});
  dormant.name='dormant';base.name='lit';root.add(base,dormant);
  const lamps=new T.Group(),set=new T.Group();
  if(kind!=='truck'){
@@ -44,6 +50,8 @@ export function makeAddress(kind){
   for(const side of [-1,1]){const x=side*2.5;box(set,.12,1.2,.12,gold,x,.64,1.4);ball(lamps,glow[3],x,1.34,1.4,.17);}
   for(let i=0;i<3;i++){box(set,3.3+i*.25,.12,.45,mat(0x675047,.1,.62),0,.26-i*.09,1.15+i*.33);}
  }
+ // Warm inviting pool of light around waiting recipients so they read immediately at downhill speed!
+ const warmPool=new T.Mesh(new T.PlaneGeometry(8.2,7.2),warmLightPool());warmPool.rotation.x=-Math.PI/2;warmPool.position.set(0,.055,1.15);warmPool.name='warmPool';root.add(warmPool);
  // Painted contact shadows anchor the steps and feet in both gameplay and the close-up.
  const shadow=new T.Mesh(new T.PlaneGeometry(6.8,5.2),contactShadow());shadow.rotation.x=-Math.PI/2;shadow.position.set(0,.035,.6);root.add(shadow);
  const garland=consolidate(lamps);garland.name='lights';root.add(garland,consolidate(set));
@@ -58,6 +66,7 @@ export function makeAddress(kind){
 export function poseAddress(root,o,now,approach=0){
  const served=!!o.received,age=served?Math.max(0,now-o.receivedAt):0,kind=o.landing;
  root.getObjectByName('dormant').visible=!served;root.getObjectByName('lit').visible=served;root.getObjectByName('lights').visible=served;
+ const warmPool=root.getObjectByName('warmPool');if(warmPool){const pulse=served?1.18:.88+.16*Math.sin(now*4.5+(o.id||0));warmPool.scale.setScalar(pulse);}
  const crew=root.getObjectByName('crew');crew.children.forEach((c,i)=>{
   const angle=crew.children.length===1?0:(i/(crew.children.length-1)-.5)*Math.PI;
   const swarm=kind==='kids'&&served?Math.min(1,age*2.25):0;
@@ -101,13 +110,14 @@ export function reactionView(renderer,templates,world){
    for(const subject of group){
      const stage=templates[subject.landing||'catch'].clone();stage.visible=false;scene.add(stage);stages.push({subject,stage});
    }
- },render(t,playing,waves=[]){
+ },render(t,playing,waves=[],dismissHazard=false){
    if(t<lastTime)reset();lastTime=t;
-   const wave=waves.at(-1),rain=!!wave&&t>=wave.time&&t-wave.time<Math.max(...wave.notes.map(n=>n.duration))+2.1&&(!stages.length||wave.time>=opened);
+   const wave=waves.at(-1),rain=!!wave&&!dismissHazard&&t>=wave.time&&t-wave.time<Math.max(...wave.notes.map(n=>n.duration))+1.85&&(!stages.length||wave.time>=opened);
    groundCrowd.visible=playing&&!!wave&&t-wave.time<9&&t>=wave.time;
    if(groundCrowd.visible){groundCrowd.position.set(wave.x,wave.ground,-wave.d);poseScramblers(chasers,wave,t);}
-   const showGifts=stages.length>0&&t-(stages.at(-1).subject.receivedAt??opened)<3.25;
+   const showGifts=!dismissHazard&&stages.length>0&&t-(stages.at(-1).subject.receivedAt??opened)<2.85;
    const count=!playing?0:rain?1:showGifts?stages.length:0;
+   if(dismissHazard&&stages.length&&stages.every(e=>e.subject.received))reset();
    frames.forEach((f,i)=>{f.hidden=i>=count;f.classList.toggle('gift-tile',!rain);});
    if(!count)return;
    plaza.root.visible=rain;incoming.visible=false;

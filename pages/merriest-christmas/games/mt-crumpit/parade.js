@@ -42,7 +42,7 @@ export function updateParade(s,input,dt,items,height,center){
   s.d=skid.d+(q-skid.d)*blend;s.x=skid.x+(destX-skid.x)*blend;
   s.y=skid.y+(wy-skid.y)*blend+4*Math.sin(Math.PI*blend)-height(s.d);s.vy=0;
   if(t>=.62&&!skid.contact){skid.contact=true;s.events.push({type:'armorSkid'});}
-  if(t>=1.1){p.skid=null;s.vy=20;s.speed=50;s.vx=skid.side*14;s.mission.rainJump=true;s.mission.rainTaps=0;
+  if(t>=1.1){p.skid=null;s.vy=20;s.speed=50;s.vx=skid.side*14;s.mission.rainJump=!s.mission.story;s.mission.rainTaps=0;
    s.cash+=3;s.mission.phase='collect';s.events.push({type:'valleyLaunch'});}
  }
  if(p.trainTime!==null){

@@ -29,13 +29,16 @@ export function addressProps(kind){
  return consolidate(g,true);
 }
 export function thinIce(){
- const g=new T.Group(),glass=new T.MeshPhysicalMaterial({color:0x91def5,roughness:.24,metalness:.13,transparent:true,opacity:.67,side:T.DoubleSide,depthWrite:false});
- box(g,1,1,.025,glass,0,.5,0,.005);
+ const g=new T.Group(),glass=new T.MeshPhysicalMaterial({color:0x8be4ff,roughness:.18,metalness:.14,emissive:0x1b6682,emissiveIntensity:.38,transparent:true,opacity:.72,side:T.DoubleSide,depthWrite:false});
+ box(g,1,1,.03,glass,0,.5,0,.005);
+ const frame=mat(0xd7f8ff,.25,.2,.7);
+ box(g,1.02,.045,.045,frame,0,.99,0,.005);
+ box(g,1.02,.045,.045,frame,0,.02,0,.005);
  const lines=[],r=rng(19);
- for(let i=0;i<10;i++){let x=.07,y=.49;const a=i*Math.PI/5;
-  for(let j=0;j<5;j++){const nx=T.MathUtils.clamp(x+Math.cos(a)*.14+(r()-.5)*.055,-.5,.5),ny=T.MathUtils.clamp(y+Math.sin(a)*.15+(r()-.5)*.05,0,1);lines.push(x,y,.025,nx,ny,.025);if(j===2)lines.push(nx,ny,.025,nx+.045,ny+.1,.025);x=nx;y=ny;}
+ for(let i=0;i<14;i++){let x=.04,y=.5;const a=i*Math.PI/7;
+  for(let j=0;j<5;j++){const nx=T.MathUtils.clamp(x+Math.cos(a)*.14+(r()-.5)*.06,-.5,.5),ny=T.MathUtils.clamp(y+Math.sin(a)*.16+(r()-.5)*.055,0,1);lines.push(x,y,.032,nx,ny,.032);if(j===2)lines.push(nx,ny,.032,nx+.05,ny+.11,.032);x=nx;y=ny;}
  }
- const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(lines,3));g.add(new T.LineSegments(geom,new T.LineBasicMaterial({color:0xe7fbff})));return g;
+ const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(lines,3));g.add(new T.LineSegments(geom,new T.LineBasicMaterial({color:0xf3fdff})));return g;
 }
 function cavern(section,twist,film){
  const group=new T.Group(),verts=[],colors=[],uvs=[],idx=[],segments=Math.ceil((section.end-section.start)/4),sides=18;
@@ -81,6 +84,9 @@ function cavern(section,twist,film){
 }
 export function routeScenes(scene,film){
  const tunnels=[cavern(icePass,false,film),cavern(spiral,true,film)];scene.add(...tunnels);
+ const plazaLights=[];
+ const finale=new T.Group();
+ scene.add(finale);
  const settlements=GAPS.map((gap,k)=>{
   const village=new T.Group(),crowd=new T.Group(),rand=rng(37+k);
   for(let i=0;i<25;i++){
@@ -100,11 +106,39 @@ export function routeScenes(scene,film){
    const x=Math.cos(a)*r,z=Math.sin(a)*r;cord.push([x,y,z]);if(n%2===0)ball(tree,bulbs[(n/2)%4],x,y,z,.26);}
   tube(tree,cord,.075,brass);const star=new T.Shape();for(let j=0;j<=10;j++){const a=Math.PI/2+j*Math.PI/5,r=j%2?.55:1.45;j?star.lineTo(Math.cos(a)*r,Math.sin(a)*r):star.moveTo(Math.cos(a)*r,Math.sin(a)*r);}
   mesh(tree,new T.ExtrudeGeometry(star,{depth:.35,bevelEnabled:false}),lamp,0,18,0);tree.position.set(px,py,-plaza);village.add(tree);
+  const light=new T.PointLight([0xffb452,0xff5990,0x52ffca][k],0,58,1.35);
+  light.position.set(px,py+13,-plaza);
+  scene.add(light);
+  plazaLights.push(light);
+  if(k===2){
+    const crown=tree.clone();
+    crown.position.set(center(4222),height(4222),-4222);
+    crown.scale.setScalar(2.8);
+    finale.add(consolidate(crown,true));
+    const dancing=new T.Group();
+    for(let j=0;j<36;j++){
+      const angle=j*Math.PI/18;
+      const x=Math.cos(angle)*16,q=4222+Math.sin(angle)*16;
+      const guest=person([0xdf3654,0x318876,0x9957ab,0xf6af31][j%4]);
+      guest.position.set(center(q)+x,height(q),-q);
+      guest.rotation.y=angle-Math.PI/2;
+      guest.scale.setScalar(1.6);
+      dancing.add(guest);
+    }
+    finale.add(consolidate(dancing,true));
+  }
   for(let n=0;n<24;n++){const a=n*Math.PI/12,c=person([0xa5334a,0x2b7267,0x8059a1,0xb38632][n%4]);c.position.set(px+Math.cos(a)*8.5,py+.5,-plaza+Math.sin(a)*8.5);c.rotation.y=-a-Math.PI/2;c.scale.setScalar(1.35);crowd.add(c);}
   for(let row=0;row<3;row++){const q=gap.start+18+row*22;const points=[];for(let i=-3;i<=3;i++){const xx=center(q)+i*8,yy=terrainHeight(q,i*8)+8+i*i*.13;points.push([xx,yy,-q]);ball(village,lamp,xx,yy-.2,-q,.23);}tube(village,points,.055,brass);}
   const group=new T.Group();group.add(consolidate(village,true),consolidate(crowd,true));scene.add(group);return group;
  });
- return (d,t,rainUntil)=>{[icePass,spiral].forEach((s,i)=>tunnels[i].visible=d>s.start-170&&d<s.end+18);GAPS.forEach((g,i)=>{settlements[i].visible=d>g.start-130&&d<g.end+25;if(settlements[i].visible)settlements[i].children[1].position.y=t<rainUntil?Math.abs(Math.sin(t*11))*1.1:0;});};
+ return (d,t,rainUntil,glow,showers)=>{
+  finale.visible=d>3970;
+  if(finale.visible)finale.children[1].position.y=Math.abs(Math.sin(t*6))*glow*1.6;
+  plazaLights.forEach((light,i)=>{
+    light.visible=d>GAPS[i].start-60&&d<GAPS[i].end+15;
+    light.intensity=50+Math.min(5,showers[i])*90;
+  });
+  [icePass,spiral].forEach((s,i)=>tunnels[i].visible=d>s.start-170&&d<s.end+18);GAPS.forEach((g,i)=>{settlements[i].visible=d>g.start-130&&d<g.end+25;if(settlements[i].visible)settlements[i].children[1].position.y=t<rainUntil?Math.abs(Math.sin(t*11))*1.1:0;});};
 }
 
 export function moneyRamp(deck){
@@ -112,9 +146,38 @@ export function moneyRamp(deck){
  for(const x of [-2.27,2.27]){
   tube(g,[[x,.18,3],[x,.4,1],[x,1.05,-1],[x,2.15,-3]],.075,brass);
   const sign=new T.Group();
-  const disc=mesh(sign,new T.CylinderGeometry(.46,.46,.1,32),brass);disc.rotation.x=Math.PI/2;
+  const disc=mesh(sign,new T.CylinderGeometry(.46,.46,.1,24),brass);disc.rotation.x=Math.PI/2;
   tube(sign,[[.16,.19,.09],[-.12,.19,.09],[-.18,.09,.09],[.15,-.07,.09],[.15,-.16,.09],[-.17,-.18,.09]],.038,lamp);
   tube(sign,[[0,-.29,.09],[0,.29,.09]],.023,lamp);sign.position.set(x,2.61,-2.95);g.add(sign);
+ }
+ return consolidate(g);
+}
+export function superRampArt(){
+ const g=new T.Group(),deckSnow=mat(0xe6eff7,.06,.5),timber=mat(0x4b332b,.12,.74),neon=mat(0x6df598,.1,.24,1.9),goldGlow=mat(0xffd778,.15,.22,1.8);
+ const shape=z=>{const t=(7.2-z)/14.4;return 6.2*t*t;};
+ for(let i=0;i<16;i++){
+  const z=7.2-i*.9,y=shape(z),ang=Math.atan(-(7.2-z)/16.8);
+  const plank=box(g,36,.34,.96,timber,0,y-.18,z,.03);plank.rotation.x=ang;
+  const cap=box(g,35,.16,.88,deckSnow,0,y+.02,z,.02);cap.rotation.x=ang;
+ }
+ // Illuminated emerald & gold launch chevrons guiding the player up the center of the Clockwork Launch Ramp.
+ for(let c=0;c<4;c++){
+  const z=4.5-c*3.2,y=shape(z)+.16,ang=Math.atan(-(7.2-z)/16.8);
+  for(const side of [-1,1]){
+   const bar=box(g,3.8,.12,.38,c%2?goldGlow:neon,side*1.5,y,z,.02);
+   bar.rotation.set(ang,side*.42,0);
+  }
+ }
+ // Side timber & brass guardrails with storybook lantern standards (zero stretched ovals!).
+ for(const side of [-1,1]){
+  const x=side*17.5,pts=[];
+  for(let i=0;i<=12;i++){const z=7.2-i*1.2;pts.push([x,shape(z)+.85,z]);}
+  tube(g,pts,.18,brass);
+  for(const z of [6,0,-6.6]){
+   const y=shape(z);
+   box(g,.55,y+2.4,.55,timber,x,(y+2.4)/2,z,.03);
+   ball(g,goldGlow,x,y+2.65,z,.48);
+  }
  }
  return consolidate(g);
 }

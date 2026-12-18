@@ -18,18 +18,24 @@ export function sampleMixer(){
    }
    setEnabled(true);
  }
- function play(key,delay=0){
+ function play(key,delay=0,pan=0){
    if(!ctx||!clips.has(key)||ctx.state!=='running')return;
    const [gain,interval]=mix[key],now=ctx.currentTime;
    const featuredCue=['ramp','lockOn','lockAccent','giantDefeat','giantFall','expressWhistle','expressDepart'].includes(key);
-   if(now-(last.get(key)??-100)<interval||(!featuredCue&&playing.size-beds.size>=4))return;
+   if(now-(last.get(key)??-100)<interval||(!featuredCue&&playing.size-beds.size>=5))return;
    if(featuredCue&&featured.has(key))featured.get(key).stop();
    last.set(key,now);
    const source=ctx.createBufferSource(),level=ctx.createGain();source.buffer=clips.get(key);
    source.playbackRate.value=key==='ramp'?1:.96+Math.random()*.08;level.gain.value=gain;
-   source.connect(level).connect(bus);playing.add(source);
+   let tail=level;
+   if(ctx.createStereoPanner&&Math.abs(pan)>.04){
+     const panner=ctx.createStereoPanner();
+     panner.pan.value=Math.max(-.85,Math.min(.85,pan));
+     level.connect(panner).connect(bus);tail=panner;
+   }else level.connect(bus);
+   source.connect(level);playing.add(source);
    if(featuredCue)featured.set(key,source);
-   source.onended=()=>{if(featured.get(key)===source)featured.delete(key);playing.delete(source);source.disconnect();level.disconnect();};source.start(now+delay);
+   source.onended=()=>{if(featured.get(key)===source)featured.delete(key);playing.delete(source);source.disconnect();level.disconnect();if(tail!==level)tail.disconnect();};source.start(now+delay);
  }
  function bed(key,strength){
    if(!ctx||!clips.has(key))return;

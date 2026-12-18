@@ -80,6 +80,24 @@ export function paradeScene(scene){
   for(let i=0;i<pts.length-1;i+=15)tube(trackSpan(-168+i*6),pts.slice(i,i+16),.095,steel);
  }
  for(let q=-165;q<1190;q+=4.4){const p=railPose(q,center);const track=trackSpan(q);const sleeper=box(track,4.65,.15,.4,coal,p.x,height(p.d)+railDeck(p,center)+.21,-p.d,.025);sleeper.rotation.y=p.yaw;if(Math.round((q+165)/4.4)%4===0)for(const side of [-1,1]){const h=railDeck(p,center)+1;box(track,.32,h,.45,steel,p.x+side*1.4,height(p.d)+h/2-1,-p.d,.025);}}
+ // A lit trestle carries the Express over Starfall Valley.
+ for(let q=182;q<=304;q+=4){
+   const p=railPose(q,center);
+   const deck=height(p.d)+railDeck(p,center);
+   const track=trackSpan(q);
+   const span=box(track,5.1,.6,4.3,wine,p.x,deck-.24,-p.d,.06);
+   span.rotation.y=p.yaw;
+   for(const side of [-1,1]){
+     const x=p.x+side*2.38;
+     ball(track,lamp,x,deck+.14,-p.d,.16);
+     if((q-182)%16!==0)continue;
+     const foot=terrainHeight(p.d,x-center(p.d))-1;
+     const h=deck-foot;
+     if(h<1)continue;
+     box(track,.64,h,.7,steel,x,deck-h/2,-p.d,.04);
+     if(h>6)tube(track,[[x,deck-6,-p.d],[x,deck-2.5,-p.d-3],[x,deck-.4,-p.d-7]],.24,gold);
+   }
+ }
  const platform=new T.Group();
  box(platform,15,.55,4.9,steel,0,.28,0);box(platform,15,.11,5,gold,0,.64,0);
  for(let j=-2;j<=2;j++){box(platform,.22,4.4,.22,green,j*3,2.85,-1.8);tube(platform,[[j*3,3.6,-1.8],[j*3,4.5,-.8],[j*3,4.85,1.2]],.09,gold);}

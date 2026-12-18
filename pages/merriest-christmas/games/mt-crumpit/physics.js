@@ -1,3 +1,4 @@
+import {launchShower,spirit} from './spirit.js';
 import {valleyBend,updateParade} from './parade.js';
 import {updateEncounter,inEncounter} from './clockwork.js';
 import {unloadGifts,advanceMission,deliveryGoal,inIce,inSpiral} from './mission.js';
@@ -22,7 +23,7 @@ export function course(){const r=rng();const items=[];let id=0;const add=(type,d
  for(let d=340;d<4100;d+=185)if(!GAPS.some(g=>d>g.start-150&&d<g.end+60)&&!encounters.some(e=>d>e-10&&d<e+110))add('fallenTree',d,(r()-.5)*25,{triggered:false,landed:false,fallTime:0});
  return items.filter(o=>!(o.type==='ramp'&&!o.gap&&GAPS.some(g=>o.d>g.start-210&&o.d<g.end+40))).filter(o=>!GAPS.some(g=>o.d>g.start-8&&o.d<g.end+8&&o.type!=='cash')).sort((a,b)=>a.d-b.d);
 }
-export function newState(){return {...deliveryState(),d:0,x:0,vx:0,speed:0,y:0,vy:0,time:0,score:0,coins:0,shots:0,shotCooldown:0,projectiles:[],snowballs:[],gapRecovery:0,gifts:0,toys:0,money:0,smashes:0,near:0,health:5,boost:100,blast:0,combo:0,comboTimer:0,invincible:0,air:0,totalAir:0,bestAir:0,finished:false,won:false,events:[],jumpHeld:false,blastHeld:false};}
+export function newState(){return {...deliveryState(),d:0,x:0,vx:0,bank:0,landSquash:0,speed:0,y:0,vy:0,time:0,score:0,coins:0,shots:0,shotCooldown:0,projectiles:[],snowballs:[],gapRecovery:0,gifts:0,toys:0,money:0,smashes:0,near:0,health:5,boost:100,blast:0,combo:0,comboTimer:0,invincible:0,air:0,totalAir:0,bestAir:0,finished:false,won:false,events:[],jumpHeld:false,blastHeld:false};}
 export function step(s,input,dt,items){s.events=[];if(s.finished)return;const previousX=s.x;const realDt=dt;const m=s.mission;
  if(m?.rainJump&&!m.parade.glide&&(s.vy<=0||s.y<=0))m.rainJump=false;
  const rainSlow=m?.rainJump&&(!m.parade.glide||s.vy>0);s.slow=m?!!m.aim||rainSlow:!!input.slow;dt*=m?.aim?.12:rainSlow?.24:s.slow?.25:1;s.time+=dt;s.invincible=Math.max(0,s.invincible-dt);s.blast=Math.max(0,s.blast-dt);s.comboTimer-=dt;if(s.comboTimer<=0)s.combo=0;
@@ -33,17 +34,24 @@ export function step(s,input,dt,items){s.events=[];if(s.finished)return;const pr
  s.skimTime=Math.max(0,(s.skimTime||0)-dt);
  s.skimLift=.11*Math.sin(Math.PI*s.skimTime/.22);
  const deliveryCruise=m&&(s.inventory>0||m.reaction>0)&&!inEncounter(s.d)&&!inIce(s.d)&&!inSpiral(s.d);
- const target=m&&inIce(s.d)?30:input.brake?12:boosted?(m?66:67):(deliveryCruise?33:m?41:44)+Math.max(0,grade(s.d))*(m?18:19);
- s.speed+=(target-s.speed)*Math.min(1,dt*(input.brake?3.5:1.7));
+ const slopePull=Math.max(0,grade(s.d))*(m?19:20);
+ const carveDrag=s.y===0?Math.min(2.2,Math.abs(s.vx)*.1):0;
+ const target=m?.story&&GAPS.some(g=>s.d>g.start-15&&s.d<g.end)?57:m&&inIce(s.d)?30:input.brake?11:boosted?(m?67:68):(deliveryCruise?32:m?41:44)+slopePull-carveDrag;
+ s.speed+=(target-s.speed)*Math.min(1,dt*(input.brake?4.2:boosted?2.4:1.8));
  const steer=Math.max(-1,Math.min(1,(input.steer||0)+(input.right?1:0)-(input.left?1:0)));
- const lateralTarget=steer*(input.brake?7:14);
- s.vx+=(lateralTarget-s.vx)*(1-Math.exp(-(steer===0?10:5)*dt));
+ const lateralMax=input.brake?8.5:s.y>0?11.5:14.8;
+ const lateralTarget=steer*lateralMax;
+ const reversing=steer!==0&&Math.sign(steer)!==Math.sign(s.vx)&&Math.abs(s.vx)>1.2;
+ const grip=s.y>0?3.6:steer===0?11.5:reversing?8.2:5.6;
+ s.vx+=(lateralTarget-s.vx)*(1-Math.exp(-grip*dt));
+ s.bank=(s.bank||0)+((steer*(s.y>0?.12:.22)-s.vx*.008)-(s.bank||0))*(1-Math.exp(-10*dt));
+ s.landSquash=Math.max(0,(s.landSquash||0)-dt*3.4);
  s.x+=s.vx*dt;
  if(Math.abs(s.x)>CONFIG.halfWidth){s.x=Math.sign(s.x)*CONFIG.halfWidth;s.vx*=-.2;s.speed*=1-dt*.6}
  let prev=s.d;s.d+=s.speed*dt;if(s.mission)advanceMission(s,items,prev);s.score+=(s.d-prev)*.5;
  if(m){updateEncounter(s,dt,items,height,center);updateParade(s,input,dt,items,height,center);}
- if(input.jump&&!s.jumpHeld&&s.y<=0){s.vy=10-s.speed*grade(s.d);s.events.push({type:'jump'})}s.jumpHeld=!!input.jump;
- if(s.y>0&&!m?.parade.skid)s.y+=height(prev)-height(s.d);s.y+=s.vy*dt-.5*CONFIG.gravity*dt*dt;s.vy-=CONFIG.gravity*dt;if(s.y<=0){if(s.air>.25){s.bestAir=Math.max(s.bestAir,s.air);s.score+=Math.round(s.air*90);s.events.push({type:'land',value:s.air});}s.y=0;s.vy=0;s.air=0}else{s.air+=dt;s.totalAir+=dt}
+ if(input.jump&&!s.jumpHeld&&s.y<=0){s.y=.05;s.vy=10-s.speed*grade(s.d);s.events.push({type:'jump'})}s.jumpHeld=!!input.jump;
+ if(s.y>0&&!m?.parade.skid)s.y+=height(prev)-height(s.d);s.y+=s.vy*dt-.5*CONFIG.gravity*dt*dt;s.vy-=CONFIG.gravity*dt;if(s.y<=0){if(s.air>.25){s.bestAir=Math.max(s.bestAir,s.air);s.score+=Math.round(s.air*90);s.landSquash=Math.min(1,.35+s.air*.35);s.events.push({type:'land',value:s.air});}s.y=0;s.vy=0;s.air=0}else{s.air+=dt;s.totalAir+=dt}
  for(const o of items){if(o.type!=='fallenTree'||o.done)continue;if(!o.triggered&&o.d-s.d<175&&o.d>s.d){o.triggered=true;o.fallTime=s.time;o.launchX=o.x+(o.id%2?48:-48);s.events.push({type:'treeWarning',item:o});}if(o.triggered&&!o.landed&&s.time-o.fallTime>=1.8){o.landed=true;s.events.push({type:'treeImpact',item:o});}}
  if(m){
    m.icicles??=items.filter(o=>o.type==='icicle');
@@ -120,14 +128,33 @@ export function step(s,input,dt,items){s.events=[];if(s.finished)return;const pr
  if(gun){gun.done=true;s.score+=400;s.events.push({type:'ridgeBreak',item:gun});}s.blast=gun?2.5:9;s.events.push({type:'blast'});for(const o of items)if(!o.done&&o.d>s.d-3&&o.d<s.d+25&&Math.abs(o.x-s.x)<9&&['snowman','ice','cracker','turret','fallenTree'].includes(o.type)&& (o.type!=='fallenTree'||o.landed))reward(o)}s.blastHeld=!!input.blast;
  for(const o of items){if(o.done||o.type==='recipient'||o.d<prev-3||o.d>s.d+3)continue;const ox=o.type==='citizen'?o.x+Math.sin(s.time*1.4+o.phase)*2.5:o.x;const dx=Math.abs(ox-s.x);const sweptX=previousX+(s.x-previousX)*Math.max(0,Math.min(1,(o.d-prev)/Math.max(.001,s.d-prev)));const hit=Math.abs(ox-sweptX)<(o.type==='cash'?2.7:o.type==='ramp'?3.1:o.type==='booth'?2.5:o.type==='barrier'?2:o.type==='fallenTree'?4.4:1.65);
  if(o.type==='fallenTree'&&!o.landed)continue;
- if(o.type==='pane'&&!o.reserved&&s.d>=o.d-2){if(o.arcade){o.done=true;m.bankCount++;s.smashes++;s.speed*=.94;s.events.push({type:'paneBreak',item:o});}else{s.d=o.d-42;s.speed=27;s.y=0;s.vy=0;s.projectiles=[];s.events.push({type:'paneRetry',item:o});}break;}
- if(hit){if(o.type==='ramp'&&s.y<1){o.done=true;s.vy=(o.gap?o.power:Math.min(11,o.power*(.58+s.speed/400)))+(boosted?(o.gap?17:.5):0)-s.speed*grade(s.d);s.y=.1;if(m&&o.moneyRamp&&s.cash){unloadGifts(s);m.rainJump=true;m.rainTaps=0;if(o.gap){s.speed=Math.max(57,s.speed);s.vy=Math.max(s.vy,28);}}s.events.push({type:'ramp',item:o});continue}
+ if(o.type==='pane'&&!o.reserved&&s.d>=o.d-2){if(o.arcade||m?.story){o.done=true;m.bankCount++;s.smashes++;s.speed*=.94;s.events.push({type:'paneBreak',item:o});}else{s.d=o.d-42;s.speed=27;s.y=0;s.vy=0;s.projectiles=[];s.events.push({type:'paneRetry',item:o});}break;}
+ if(m?.story&&o.gap&&o.type==='ramp'){
+   if(o.d<=s.d && !m.rainJump){
+     const index=GAPS.findIndex(g=>Math.abs(g.start-o.d-13)<1);
+     if(index>=0 && index>m.shower){
+       unloadGifts(s);
+       launchShower(s,index);
+       s.events.push({type:'ramp',item:o});
+     }
+   }
+   if(o.d<=s.d)o.done=true;
+   continue;
+ }
+ if(hit){if(o.type==='ramp'&&s.y<1){o.done=true;s.vy=(o.gap?o.power:Math.min(11,o.power*(.58+s.speed/400)))+(boosted?(o.gap?17:.5):0)-s.speed*grade(s.d);s.y=.1;if(m&&!m.story&&o.moneyRamp&&s.cash){unloadGifts(s);m.rainJump=true;m.rainTaps=0;if(o.gap){s.speed=Math.max(57,s.speed);s.vy=Math.max(s.vy,28);}}s.events.push({type:'ramp',item:o});continue}
  if(['cash','gift','toy','money'].includes(o.type)){if(Math.abs(s.y-o.y)<2.4)reward(o);continue}
  if(s.y>2.6)continue;
  if(['snowman','ice','cracker','turret'].includes(o.type)){reward(o);if(o.arcade&&m)m.bankCount++;s.speed*=.96;continue}
  if(s.invincible<=0&&['citizen','barrier','booth','fallenTree'].includes(o.type)){o.done=true;s.health--;s.speed*=.42;s.combo=0;s.invincible=1.8;s.events.push({type:'crash',item:o});}
  }else if(!o.near&&dx<2.7&&['citizen','barrier','booth','fallenTree'].includes(o.type)&&o.d<=s.d){o.near=true;s.near++;s.score+=100;s.events.push({type:'near'})}}
- if(s.d>=CONFIG.length||s.health<=0){s.finished=true;s.won=s.health>0&&s.delivered>=(s.mission?deliveryGoal:CONFIG.goal);s.events.push({type:'finish'});}
+ if(m?.story){
+   const before=s.spirit||0;
+   s.spirit=spirit(s);
+   if(before<100 && s.spirit===100){
+     s.boost=100;s.invincible=5;s.events.push({type:'restored'});
+   }
+ }
+ if(s.d>=CONFIG.length||s.health<=0){s.finished=true;s.won=s.health>0&&(m?.story?s.spirit>=100:s.delivered>=(s.mission?deliveryGoal:CONFIG.goal));s.events.push({type:'finish'});}
 }
 
 

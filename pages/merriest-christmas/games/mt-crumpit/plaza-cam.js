@@ -5,7 +5,7 @@ import {consolidate} from './alpine.js';
 
 export function poseScramblers(people,latest,t){const age=t-latest.time;
   people.forEach((actor,i)=>{
- const n=latest.notes[i*4],angle=i*2.399,progress=Math.min(1,Math.max(0,(age-.18*i)/(n.duration+.1)));
+ const n=latest.notes[i*4],angle=i*2.399,progress=Math.min(1,Math.max(0,age/n.duration));
  const ease=progress*progress*(3-2*progress),dx=n.endX-latest.x,dz=latest.d-n.endD;
  const x=dx+Math.cos(angle)*3.5*(1-ease),z=dz+Math.sin(angle)*3.1*(1-ease);
  const reach=Math.max(0,1-Math.abs(age-n.duration+.2)/.52),scoop=Math.max(0,1-Math.abs(age-n.duration-.3)/.55);
@@ -33,7 +33,7 @@ export function plazaCam(resident){
  // The cutaway compresses the drop to the height visible in this camera.
  // Keep a wave on screen long enough to finish the catches even during repeated taps.
  const paper=new T.MeshStandardMaterial({map:cashTexture(false),side:T.DoubleSide,roughness:.81});
- const quad=new T.PlaneGeometry(.89,.43);
+ const quad=new T.PlaneGeometry(1.18,.58);
  const notes=new T.InstancedMesh(quad,paper,24);notes.frustumCulled=false;root.add(notes);
  const dummy=new T.Object3D(),hand=new T.Vector3();
  const prizes=people.map(actor=>{
@@ -66,7 +66,7 @@ export function plazaCam(resident){
    });
    for(let i=5;i<24;i++){
      const n=current.notes[i],u=Math.min(1,elapsed/(1.35+(i%7)*.14));
-     dummy.position.set((n.endX-current.x)*.83+Math.sin(i+u*5)*(1-u)*.8, .08+(1-u)*(3.1+(i%4)*.43),(current.d-n.endD)*.7);
+     dummy.position.set((n.endX-current.x)*.32+Math.sin(i+u*5)*(1-u)*.8, .08+(1-u)*(3.1+(i%4)*.43),(current.d-n.endD)*.24);
      dummy.rotation.set(-1.5*u,.23*(1-u),n.angle+u*.9);dummy.updateMatrix();notes.setMatrixAt(count++,dummy.matrix);
    }
    notes.count=count;notes.instanceMatrix.needsUpdate=true;

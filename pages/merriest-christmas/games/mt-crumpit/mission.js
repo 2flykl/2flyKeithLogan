@@ -25,7 +25,7 @@ export function unloadGifts(s){
  if(['recipient','traveler'].includes(m.aim?.type)){m.aim=null;s.slow=false;}
 }
 export function missionState(){
-  return {parade:paradeState(),pattern:0,aimCount:0,aim:null,boss:encounterState(),phase:'collect',hits:0,clock:0,pressed:false,lock:0,cursor:0,verdict:'',reaction:0,rainJump:false,rainTaps:0,bankCount:0};
+  return {showers:[0,0,0],shower:-1,parade:paradeState(),pattern:0,aimCount:0,aim:null,boss:encounterState(),phase:'collect',hits:0,clock:0,pressed:false,lock:0,cursor:0,verdict:'',reaction:0,rainJump:false,rainTaps:0,bankCount:0};
 }
 export function missionItems(base){
   const items=base.filter(o=>(o.type!=='cash'||o.id%5!==2)&&!['recipient','gift','toy','citizen'].includes(o.type)&&!inEncounter(o.d)&&!inIce(o.d)&&!inSpiral(o.d));
@@ -97,7 +97,7 @@ function eligible(s,items){
  const m=s.mission;
  if(m.rainJump||inVolley(s.d)||inSpiral(s.d))return [];
  if(inEncounter(s.d))return m.boss.airborne?items.filter(o=>o.type==='eye'&&!o.done&&!o.reserved):[];
- if(inIce(s.d))return items.filter(o=>o.type==='pane'&&!o.arcade&&!o.done&&!o.reserved&&o.d>s.d&&o.d<s.d+85).slice(0,1);
+ if(inIce(s.d))return m.story?[]:items.filter(o=>o.type==='pane'&&!o.arcade&&!o.done&&!o.reserved&&o.d>s.d&&o.d<s.d+85).slice(0,1);
  if(s.d>=3020&&s.d<3540){
  const special=items.filter(o=>!o.done&&!o.reserved&&!o.received&&o.d>s.d+3&&o.d<s.d+133&&(o.type==='ridgeGun'||(s.inventory&&o.type==='traveler'&&o.boarding)));
  if(special.length)return special.concat(items.filter(o=>o.type==='recipient'&&!o.received&&!o.reserved&&o.d>s.d+9&&o.d<s.d+130));
@@ -109,10 +109,11 @@ export function timedAction(s,input,items,realDt){
   const m=s.mission;let edge=input.actionEdge||(input.action&&!m.pressed);
   m.pressed=!!input.action;m.lock=Math.max(0,m.lock-realDt);m.reaction=Math.max(0,m.reaction-realDt);
   if(m.rainJump){
-    if(edge&&s.cash){s.cash--;m.rainTaps++;s.rainCount++;s.rainUntil=s.time+3.5;s.score+=200;s.events.push({type:'rain'});}
+    if(edge&&s.cash){s.cash--;m.rainTaps++;if(m.shower>=0)m.showers[m.shower]++;s.rainCount++;s.rainUntil=s.time+3.5;s.score+=200;s.events.push({type:'rain'});}
     return false;
   }
   if(m.parade.glide){m.aim=null;return false;}
+  if(m.story && inIce(s.d))return !!input.action;
   if(inIce(s.d)){
     const held=m.iceHold||0;
     m.iceHold=input.action?held+realDt:0;
@@ -122,9 +123,13 @@ export function timedAction(s,input,items,realDt){
   if(inVolley(s.d)||inSpiral(s.d)){m.aim=null;return !!input.action;}
   if(m.aim&&(m.group||[m.aim]).some(o=>o.done||o.received||o.reserved||o.d<s.d+1)){m.aim=null;s.slow=false;}
   if(!m.aim){
-    if(!edge)return false;
+    const autoFocus=m.story && (s.inventory || m.boss.airborne) && !(m.refocus>s.time);
+    if(!edge && !autoFocus)return false;
     m.group=targetGroup(s,items);m.aim=m.group[0];if(!m.aim)return false;
     s.events.push({type:'targetLocked',item:m.aim});m.pattern=m.aimCount++%meterPatterns.length;m.clock=0;m.cursor=0;m.lock=0;s.slow=true;return false;
+  }
+  if(m.story && m.clock>3.6 && !m.boss.airborne){
+    m.aim=null;m.group=null;s.slow=false;m.refocus=s.time+1.1;return false;
   }
   m.clock+=realDt;m.cursor=1-Math.abs((m.clock*(['recipient','traveler'].includes(m.aim.type)?1.26:1.45))%2-1);
   if(!edge)return false;
@@ -149,7 +154,7 @@ export function impact(s,target){
     s.events.push({type:target.type==='eye'?'eyeBreak':'paneBreak',item:target});return;
   }
   target.received=true;target.receivedAt=s.time;target.reserved=false;target.celebrateUntil=s.time+3;
-  s.mission.reaction=Math.max(s.mission.reaction,1.45);s.delivered++;s.score+=500;s.events.push({type:target.type==='traveler'?'railDelivery':'delivered',item:target});
+  s.mission.reaction=Math.max(s.mission.reaction,1.45);s.delivered++;if(s.d>=3438)s.finaleGifts=(s.finaleGifts||0)+1;s.score+=500;s.events.push({type:target.type==='traveler'?'railDelivery':'delivered',item:target});
   if(!s.inventory&&!s.deliveries.some(f=>!f.done))s.mission.phase='collect';
 }
 export function advanceMission(s,items,prev){
@@ -172,38 +177,78 @@ export function advanceMission(s,items,prev){
     s.x=Math.max(mid-width,Math.min(mid+width,s.x));
   }
 }
+export function hazardSoon(s,gaps=[]){
+ const d=s.d,m=s.mission;
+ if(!m)return false;
+ if(m.aim||m.parade.skid)return true;
+ if(inIce(d)||inIce(d+36)||inSpiral(d)||inSpiral(d+36)||inVolley(d)||inVolley(d+28))return true;
+ if(inEncounter(d)||inEncounter(d+40))return true;
+ if(gaps.some(g=>d>=g.start-55&&d<=g.end+6))return true;
+ if(m.parade.rollers?.some(r=>!r.hit&&r.d>d-4&&r.d<d+38))return true;
+ return false;
+}
+export function telegraph(s,gaps=[],controller=false){
+ const d=s.d,m=s.mission,fire=controller?'A / ×':'SPACE',boost=controller?'RT / R2':'↑';
+ if(m?.story)return null;
+ if(!m||m.aim||m.parade.glide||m.parade.skid||m.rainJump)return null;
+ const gap=gaps.find(g=>d>=g.start-95&&d<g.start-2);
+ if(gap)return {tone:'warn',eyebrow:`GAP IN ${Math.max(1,Math.ceil(gap.start-d))} M`,text:`LINE UP A RAMP · HOLD ${boost} TO BOOST`};
+ if(d>=icePass.start-68&&d<icePass.start)return {tone:'ice',eyebrow:'ICE PASSAGE AHEAD',text:`TAP ${fire} FOR WALLS · HOLD ${fire} FOR CREWS`};
+ if(d>=spiral.start-68&&d<spiral.start)return {tone:'ice',eyebrow:'SPIRAL TUNNEL AHEAD',text:`HOLD ${fire} TO SHATTER ICE & BANK CASH`};
+ const nextVolley=volleys.find(([a])=>d>=a-58&&d<a);
+ if(nextVolley)return {tone:'combat',eyebrow:'RIVAL VOLLEY AHEAD',text:`HOLD ${fire} FOR GREEN SNOWBALLS · DODGE WHITE SHOTS`};
+ if(d>=giant.approach-72&&d<giant.approach)return {tone:'boss',eyebrow:'CLOCKWORK GIANT AHEAD',text:'DODGE THE STAMPEDE · AIM FOR THE SUPER RAMP'};
+ if(d>=giant.ramp-85&&d<giant.ramp-4&&!m.boss.airborne)return {tone:'boss',eyebrow:'SUPER RAMP AHEAD',text:`CENTER UP · PREPARE TO TAP ${fire} ON BOTH EYES`};
+ if((d>=icePass.end-12&&d<765)||(d>=950&&d<972))return {tone:'warn',eyebrow:'GIANT ROLLERS AHEAD',text:'WATCH THE BANKS · CARVE THROUGH THE OPENING'};
+ return null;
+}
 export function objective(s,gaps=[],controller=false){
  const {mission:m,d}=s,fire=controller?'A / ×':'Space',boost=controller?'RT / R2':'↑';
  const card=(title,hint,count=0,total=0)=>[title,count,total,hint];
- if(m.parade.skid)return card('Ride the falling giant','The sled skids off its shoulder. Get ready to make it rain.');
+ if(m.story){
+   if(m.rainJump)return card('Make it rain',s.cash?'Tap '+fire+' to shower the crowd':'Look for the landing');
+   if(m.parade.glide)return card('North Star Express','Follow the train into the valley');
+   if(m.aim)return card(m.aim.type==='eye'?'Break the lens':'Send the bundle',fire+' on gold or green');
+   if(inIce(d)||inSpiral(d)||inVolley(d))return card(inIce(d)?'Frostglass pass':inSpiral(d)?'Ice spiral':'Rival riders','Hold '+fire+' to blast through');
+   if(gaps.some(g=>d>=g.start-85&&d<g.end))return card('Money jump','Ride the ramp · automatic launch');
+   if(inEncounter(d))return card('Clockwork Giant',m.boss.airborne?'Watch the eye meter':'Dodge white shots · ride the ramp');
+   if((d>=755&&d<775)||(d>=958&&d<1100))return card('Giant snowballs','Steer through the opening');
+   if(d>3275&&d<3307)return card('Starfall Valley','Money jump ahead');
+   if(d>=3025&&d<3275)return card('North Star Express','Catch the gold bundle by the train');
+   if(d<18)return card('Carve into the gifts',controller?'Steer with the left stick':'Steer with ← and →');
+   if(d>=3438&&s.spirit>=100)return card('Christmas restored','Race to the tree!');
+   if(s.inventory)return card('Find a glowing address','Steer toward the crowd');
+   if(d>=3438)return card('Light up the square','Deliver gifts to fill the meter');
+  }
+  if(m.parade.skid)return card('Ride the falling giant','Skidding across its shoulder — brace for Starfall Valley!');
  if(m.parade.glide||m.rainJump){
-   const title=m.parade.glide?'Shower Starfall Valley':'Make it rain';
-   if(!s.cash)return card(title,m.parade.glide?'Enjoy the fireworks. Deliveries resume beside the train.':'Cash spent! Line up your landing.');
-   return card(title,'Tap '+fire+' once per stack '+(m.parade.glide?'until touchdown.':'on the way up.'),m.rainTaps,m.rainTaps+s.cash);
+   const title=m.parade.glide?'Starfall Aurora Glide':'Make it rain';
+   if(!s.cash)return card(title,m.parade.glide?'Watch the valley fireworks — deliveries resume beside the train.':'Cash spent! Line up your landing.');
+   return card(title,'Tap '+fire+' per stack '+(m.parade.glide?'to shower the valley!':'on the way up.'),m.rainTaps,m.rainTaps+s.cash);
  }
  if(m.aim){
-   const target={eye:'Hit the live eye',pane:'Crack the ice wall',traveler:'Deliver to the train',ridgeGun:'Silence the ridge cannon'}[m.aim.type]||'Deliver the gift';
-   return card(target,'Press '+fire+' on gold or green. Green earns a bonus.');
+   const target={eye:'Disable the live eye',pane:'Crack the frostglass',traveler:'Deliver to the Express',ridgeGun:'Silence the ridge cannon'}[m.aim.type]||'Deliver the bundle';
+   return card(target,'Press '+fire+' on gold or green — green scores a bullseye!');
  }
  if(inEncounter(d)){
-   if(m.boss.airborne)return card('Disable both eyes',m.boss.eyes===1?'One eye still fires! Tap '+fire+' to lock it.':'Tap '+fire+' to lock a firing eye.',m.boss.eyes,2);
-   return card(d<giant.street?'Dodge the stampede':'Reach the super ramp',d<giant.street?'Carve between runners and incoming snowballs.':'Stay on course. The ramp lifts you to eye level.');
+   if(m.boss.airborne)return card('Disable both eyes',m.boss.eyes===1?'One eye still fires! Tap '+fire+' to lock the live lens.':'Tap '+fire+' to lock a firing eye.',m.boss.eyes,2);
+   return card(d<giant.street?'Dodge the stampede':'Hit the Clockwork Ramp',d<giant.street?'Carve around runners & white shots — stay centered for the ramp.':'Ride straight up the glowing chevrons to launch to eye level.');
  }
- if(inIce(d))return card('Break three ice walls','Tap '+fire+' to aim at a wall. Hold it to fire at crews.',m.hits,3);
- if(inSpiral(d))return card('Blast through the spiral','Hold '+fire+' to shatter ice. Follow the cash through the bends.');
- if(inVolley(d))return card('Clear the snowball volley','Hold '+fire+' to fire green snowballs. Dodge the white bursts.');
+ if(inIce(d))return card('Break three ice walls','Tap '+fire+' to lock a wall · Hold '+fire+' to blast crews.',m.hits,3);
+ if(inSpiral(d))return card('Blast the spiral tunnel','Hold '+fire+' to shatter frostglass · Ride the cash bends.');
+ if(inVolley(d))return card('Win the snowball volley','Hold '+fire+' for green fire · Dodge white enemy shots.');
  const gap=gaps.find(g=>d>=g.start-70&&d<=g.end);
  if(gap){
-   if(d>=gap.start||s.y>2)return card('Clear the gap','Hold your line for the far snowbank.');
-   return card('Launch across the gap','Line up with a striped ramp and hold '+boost+' to boost.');
+   if(d>=gap.start||s.y>2)return card('Clear the ravine','Hold your line for the far snowbank.');
+   return card('Launch across the gap','Line up with a money ramp and hold '+boost+' to boost.');
  }
  if(m.parade.trainTime!==null&&d<3310)return s.inventory?
-   card('Deliver to the train','Steer toward an open coach. Tap '+fire+' to lock a traveler.',s.inventory,capacity):
-   card('Resupply beside the train','Pick up the marked bundle beside the train.');
- if((d>=icePass.end&&d<840)||(d>=958&&d<spiral.start))return card('Dodge the giant rollers','Watch which bank they roll from. Carve through the opening.');
- if(d>=3438&&s.delivered>=deliveryGoal)return card('Bring the sled home','Delivery goal met! Reach Whoville with one heart or more.',s.delivered,deliveryGoal);
+   card('Deliver to the Express','Steer toward an open coach · Tap '+fire+' to lock.',s.inventory,capacity):
+   card('Resupply beside the train','Ride through the gold gift bundle beside the track.');
+ if((d>=icePass.end&&d<840)||(d>=958&&d<spiral.start))return card('Dodge giant snowballs','Watch which bank they roll from · Carve through the gap.');
+ if(d>=3438&&s.delivered>=deliveryGoal)return card('Bring Christmas home','Goal reached! Finish with one heart or more.',s.delivered,deliveryGoal);
  const district=d<icePass.start?'Summit deliveries':d<2200?'Carnival midway':d<giant.approach?'Giant’s approach':'Whoville finale';
- if(s.inventory)return card(district+' · gifts in hand','Carve toward a porch, person, or truck. Tap '+fire+' to lock.',s.inventory,capacity);
- if(d>=3438)return card('Finish the gift run','Follow the gold arrow. Deliver '+(deliveryGoal-s.delivered)+' more to save Christmas.',s.delivered,deliveryGoal);
- return card(district,'Follow the gold arrow. Pick up the marked bundle.');
+ if(s.inventory)return card(district+' · '+s.inventory+' in hand','Carve toward a lit porch, person, or truck · Tap '+fire+' to lock.',s.inventory,capacity);
+ if(d>=3438)return card('Finish the gift run','Follow the gold arrow · Deliver '+(deliveryGoal-s.delivered)+' more.',s.delivered,deliveryGoal);
+ return card(district,'Follow the gold chevron · Pick up the gift bundle.');
 }

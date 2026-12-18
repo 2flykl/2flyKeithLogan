@@ -10,18 +10,18 @@ export function shadePowder(material){
   `+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec2 p=snowP.xz;float down=-p.y;float lane=p.x-(sin(down/170.)*22.+sin(down/63.)*4.);
    float wind=smoothNoise(p*vec2(.19,.062));float patches=smoothNoise(p*vec2(.071,.024));
-   float flow=lane+sin(down*.048)*1.2+sin(down*.013)*2.8;
-   float track=1.-smoothstep(.045,.22,abs(abs(flow)-.87));
-   float packed=1.-smoothstep(1.0,2.8,abs(flow));
-   float sastrugi=sin(p.y*1.9+p.x*.63+wind*7.);float crest=pow(.5+.5*sastrugi,5.)*wind;
-   float ice=smoothstep(.47,.79,patches+.14*packed)*(.28+.72*packed);
-   diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.87,.95,1.12),vec3(.32,.51,.66),.42*ice);
-   diffuseColor.rgb*=1.+crest*.22-track*.38;
-   float speck=snowHash(floor(p*82.));float detail=1.-smoothstep(.005,.035,max(fwidth(p.x),fwidth(p.y)));
-   diffuseColor.rgb+=vec3(.6,.77,1.)*step(.992,speck)*detail*(1.-ice);
-  `).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.91,.21,ice);')
+   float bankEdge=smoothstep(7.5,18.5,abs(lane));
+   float packed=1.-smoothstep(1.8,7.5,abs(lane));
+   float sastrugi=sin(p.y*1.9+p.x*.63+wind*7.);float crest=pow(.5+.5*sastrugi,4.)*wind;
+   float ice=smoothstep(.45,.78,patches+.12*packed)*(.25+.65*packed);
+   diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.86,.94,1.14),vec3(.28,.49,.68),.44*ice);
+   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.78,.84,1.02),bankEdge*.45);
+   diffuseColor.rgb*=1.+crest*.24-packed*.08;
+   float speck=snowHash(floor(p*78.));float detail=1.-smoothstep(.005,.038,max(fwidth(p.x),fwidth(p.y)));
+   diffuseColor.rgb+=vec3(.72,.88,1.)*step(.99,speck)*detail*(1.-ice)*.9;
+  `).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.92,.19,ice);')
   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-   float relief=crest*.044-track*.041+wind*.037;
+   float relief=crest*.052+wind*.04-bankEdge*.025;
    vec3 gx=dFdx(-vViewPosition),gy=dFdy(-vViewPosition);
    vec3 r1=cross(gy,normal),r2=cross(normal,gx);
    float determinant=dot(gx,r1);
@@ -30,27 +30,32 @@ export function shadePowder(material){
  };
 }
 
-// Continuous sky sampling. The movie covers a forward panorama at its native aspect.
+// Continuous sky sampling: music video blended cleanly across the low midnight skyline + dynamic Northern Lights aurora encore!
 export function skyline(scene,loader){
  const vista=loader.load('assets/midwinter-valley.jpg');vista.colorSpace=T.SRGBColorSpace;
- const uniforms={vista:{value:vista},film:{value:vista},playing:{value:0},pitch:{value:.36}};
+ const uniforms={vista:{value:vista},film:{value:vista},playing:{value:0},pitch:{value:.36},time:{value:0},aurora:{value:.22}};
  const material=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,
  vertexShader:'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`varying vec3 ray;uniform sampler2D vista,film;uniform float playing,pitch;
+ fragmentShader:`varying vec3 ray;uniform sampler2D vista,film;uniform float playing,pitch,time,aurora;
  void main(){vec3 r=normalize(ray);float az=atan(r.x,-r.z),el=asin(r.y);
  float u=.5+az/2.65;u=1.-abs(mod(u,2.)-1.);
  vec2 uv=vec2(u,clamp(.52+(el+pitch*.62)/.90,0.,1.));vec3 scenery=texture2D(vista,uv).rgb;
- float v=.50+(el+pitch*.70+.06)/1.08;
- vec3 moving=texture2D(film,vec2(clamp(.5+az/1.92,0.,1.),clamp(v,0.,1.))).rgb;
- float veil=smoothstep(.04,.32,v)*(1.-smoothstep(.83,1.,v))*(1.-smoothstep(.79,.98,abs(az)));
+ float v=.49+(el+pitch*.68+.06)/1.02;
+ vec3 moving=texture2D(film,vec2(clamp(.5+az/1.88,0.,1.),clamp(v,0.,1.))).rgb;
+ float veil=smoothstep(.04,.30,v)*(1.-smoothstep(.82,1.,v))*(1.-smoothstep(.76,.98,abs(az)));
  float luminous=dot(moving,vec3(.2126,.7152,.0722));
- float density=veil*playing*(.23+.17*smoothstep(.05,.65,luminous));
- vec3 c=mix(scenery,(moving/(1.+moving*1.3))*vec3(.48,.66,.85)+scenery*.24,density);
+ float density=veil*playing*(.28+.24*smoothstep(.04,.60,luminous));
+ vec3 c=mix(scenery,(moving/(1.+moving*1.15))*vec3(.56,.78,.94)+scenery*.22,density);
+ // Subtle animated emerald-cyan Northern Lights ribbon that blooms during the Starfall Aurora Encore.
+ float band=exp(-pow((el+pitch*.55-.24-.06*sin(az*3.2+time*.55))/.11,2.));
+ float curtain=.5+.5*sin(az*9.5-time*1.3+sin(az*4.1+time*.6)*1.8);
+ vec3 ribbon=mix(vec3(.12,.88,.54),vec3(.24,.66,.98),.5+.5*sin(az*2.4+time*.4));
+ c+=ribbon*band*curtain*aurora*(.55+.45*smoothstep(.15,.55,luminous+.2));
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`});
- const dome=new T.Mesh(new T.SphereGeometry(525,64,40),material);dome.name='SolsticeSky';dome.renderOrder=-100;scene.add(dome);return dome;
+ const dome=new T.Mesh(new T.SphereGeometry(525,48,32),material);dome.name='SolsticeSky';dome.renderOrder=-100;scene.add(dome);return dome;
 }
 
 export function rockSpurs(scene){

@@ -40,19 +40,19 @@ export function updateEncounter(s,dt,items,height,center){
   const r=!b.airborne&&visible.length&&b.beat%3!==0?visible[(b.beat*7)%visible.length]:null;
   const distance=r?r.d:s.d,flight=Math.max(.48,(giant.face-distance)/(b.airborne?118:145));
   const dest=r?r.d-4.8*flight:Math.min(giant.face-4,s.d+s.speed*flight*.58);
-  const tx=center(dest)+(r?r.x:s.x+Math.sin(b.beat*2.3)*4),ty=height(dest)+(r?1:s.y+1);
+  const tx=center(dest)+(r?r.x:s.x+Math.sin(b.beat*2.3)*5.2),ty=height(dest)+(r?1:s.y+1);
   const x=center(eye.d)+eye.x,y=height(eye.d)+eye.y;
   b.shots.push({d:eye.d,x,y,vx:(tx-x)/flight,vy:(ty-y)/flight+4*flight,vd:(dest-eye.d)/flight,life:flight+.65});
-  b.beat++;b.nextShot=b.airborne?.21:.35;
+  b.beat++;b.nextShot=b.airborne?.28:.48;
  }
  for(const p of b.shots){
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy-=8*dt;p.d+=p.vd*dt;p.life-=dt;
   for(const r of b.runners){if(!r.fallen&&Math.abs(p.d-r.d)<2.3&&Math.abs(p.x-center(r.d)-r.x)<2&&Math.abs(p.y-height(r.d)-1)<2.6){r.fallen=.01;r.kick=Math.sign(p.vx||1)*8;p.life=0;s.events.push({type:'powderFall',item:r});break;}}
-  if(p.life>0&&Math.abs(p.d-s.d)<2.1&&Math.abs(p.x-center(s.d)-s.x)<1.55&&Math.abs(p.y-height(s.d)-s.y-1)<2&&s.invincible<=0){p.life=0;s.health--;s.invincible=1.6;s.events.push({type:'snowballHit'});}
+  if(p.life>0&&Math.abs(p.d-s.d)<1.9&&Math.abs(p.x-center(s.d)-s.x)<1.35&&Math.abs(p.y-height(s.d)-s.y-1)<1.85&&s.invincible<=0){p.life=0;if(b.airborne&&s.health<=1){s.speed*=.85;}else s.health--;s.invincible=2.1;s.events.push({type:'giantShotHit'});}
  }
  b.shots=b.shots.filter(p=>p.life>0);
  if(!b.airborne&&s.d>=giant.ramp&&s.d<giant.ramp+5){b.airborne=true;s.y=.25;s.vy=50;s.speed=54;s.events.push({type:'bossLaunch'});}
  if(b.airborne&&s.d>=giant.face-5&&b.eyes===0&&!s.deliveries.some(f=>f.target.type==='eye')){
-  b.airborne=false;s.d=giant.ramp-12;s.speed=45;s.y=0;s.vy=0;b.shots=[];s.mission.aim=null;s.events.push({type:'eyeRetry'});
+  b.airborne=false;s.d=giant.ramp-12;s.speed=45;s.y=0;s.vy=0;b.shots=[];s.mission.aim=null;s.invincible=Math.max(s.invincible,1.6);s.events.push({type:'eyeRetry'});
  }
 }
