@@ -1,3 +1,4 @@
+import {launchSpinner,flySpinner,accelerateSpinner} from './spinout.js';
 export const giant={approach:2520,street:2815,ramp:2882,face:3000,eye:51,end:3025};
 export const inEncounter=d=>d>=giant.approach&&d<giant.end;
 export function encounterState(){return {shots:[],runners:[],nextShot:0,beat:0,eyes:0,airborne:false,started:false,tilt:0};}
@@ -20,9 +21,11 @@ export function updateEncounter(s,dt,items,height,center){
  }
  if(!b.started){b.started=true;for(let i=0;i<45;i++){
   const d=giant.street-155+i*5.2;
-  b.runners.push({d,x:Math.sin(i*2.4)*11,home:Math.sin(i*2.4)*11,phase:i*1.7,fallen:0});
+  b.runners.push({d,x:Math.sin(i*2.4)*11,home:Math.sin(i*2.4)*11,phase:i*1.7,spinner:i%4===0,fallen:0});
  }}
  for(const r of b.runners){
+  if(r.done)continue;
+  if(r.spin){flySpinner(s,r,items,dt);continue;}
   if(r.fallen){
    r.fallen+=dt;r.x+=(r.kick||0)*Math.exp(-3*r.fallen)*dt;r.d+=9*Math.exp(-3*r.fallen)*dt;
    if(r.fallen<.4)for(const n of b.runners){
@@ -31,12 +34,14 @@ export function updateEncounter(s,dt,items,height,center){
    continue;
   }
   r.d-=dt*(4+Math.abs(Math.sin(r.phase))*2);r.x=r.home+Math.sin(s.time*2+r.phase)*1.4;
-  if(Math.abs(r.d-s.d)<1.6&&Math.abs(r.x-s.x)<1.25&&s.y<2){r.fallen=.01;r.kick=(Math.sign(r.x-s.x)||1)*14+s.vx*.25;if(s.invincible<=0){s.speed*=.82;s.invincible=.65;s.combo=0;}s.events.push({type:'runnerBump',item:r});}
+  if(Math.abs(r.d-s.d)<(r.spinner?3:1.6)&&Math.abs(r.x-s.x)<(r.spinner?2.6:1.25)&&s.y<2){
+    if(r.spinner){launchSpinner(s,r,true);continue;}
+    r.fallen=.01;r.kick=(Math.sign(r.x-s.x)||1)*14+s.vx*.25;if(s.invincible<=0){s.speed*=.82;s.invincible=.65;s.combo=0;}s.events.push({type:'runnerBump',item:r});}
  }
  b.nextShot-=dt;
  if(b.nextShot<=0&&b.eyes<2){
   const eyes=items.filter(o=>o.type==='eye'&&!o.done);const eye=eyes[b.beat%eyes.length];
-  const visible=b.runners.filter(r=>!r.fallen&&r.d>s.d+8);
+  const visible=b.runners.filter(r=>!r.fallen&&!r.spin&&r.d>s.d+8);
   const r=!b.airborne&&visible.length&&b.beat%3!==0?visible[(b.beat*7)%visible.length]:null;
   const distance=r?r.d:s.d,flight=Math.max(.48,(giant.face-distance)/(b.airborne?118:145));
   const dest=r?r.d-4.8*flight:Math.min(giant.face-4,s.d+s.speed*flight*.58);
@@ -47,7 +52,15 @@ export function updateEncounter(s,dt,items,height,center){
  }
  for(const p of b.shots){
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy-=8*dt;p.d+=p.vd*dt;p.life-=dt;
-  for(const r of b.runners){if(!r.fallen&&Math.abs(p.d-r.d)<2.3&&Math.abs(p.x-center(r.d)-r.x)<2&&Math.abs(p.y-height(r.d)-1)<2.6){r.fallen=.01;r.kick=Math.sign(p.vx||1)*8;p.life=0;s.events.push({type:'powderFall',item:r});break;}}
+  for(const r of b.runners){if(!r.fallen&&!r.spin&&Math.abs(p.d-r.d)<2.3&&Math.abs(p.x-center(r.d)-r.x)<2&&Math.abs(p.y-height(r.d)-1)<2.6){
+    p.life=0;
+    if(r.spinner)accelerateSpinner(s,r);
+    else {
+      r.fallen=.01;
+      r.kick=Math.sign(p.vx||1)*8;
+      s.events.push({type:'powderFall',item:r});
+    }
+    break;}}
   if(p.life>0&&Math.abs(p.d-s.d)<1.9&&Math.abs(p.x-center(s.d)-s.x)<1.35&&Math.abs(p.y-height(s.d)-s.y-1)<1.85&&s.invincible<=0){p.life=0;if(b.airborne&&s.health<=1){s.speed*=.85;}else s.health--;s.invincible=2.1;s.events.push({type:'giantShotHit'});}
  }
  b.shots=b.shots.filter(p=>p.life>0);

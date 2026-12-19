@@ -1,3 +1,5 @@
+import {avalanche} from './avalanche.js';
+import {drive,inFlight,orbit} from './chase.js';
 import {chapters,chapterAt,plazas} from './spirit.js';
 import {sampleMixer} from './sample-mixer.js';
 import {crewRig,poseCrew} from './cannon-crew.js';
@@ -37,6 +39,8 @@ const districtFog=new T.Color();
 const scene=new T.Scene();scene.background=new T.Color(0x3a4d68);scene.fog=new T.FogExp2(0x2d2a45,.0025);
 const camera=new T.PerspectiveCamera(58,innerWidth/innerHeight,.1,650);
 scene.add(new T.HemisphereLight(0x98b4f0,0x271f3b,.95));
+const slide=avalanche(scene);
+
 const moonlight=new T.DirectionalLight(0xd6e2ff,2.15);moonlight.position.set(-30,70,20);moonlight.castShadow=true;moonlight.shadow.mapSize.set(1024,1024);
 Object.assign(moonlight.shadow.camera,{left:-26,right:26,top:34,bottom:-22,near:1,far:145});moonlight.shadow.bias=-.00018;moonlight.shadow.normalBias=.035;moonlight.shadow.radius=2;scene.add(moonlight,moonlight.target);
 const pinkLight=new T.PointLight(0x88c8ff,56,32,1.3);scene.add(pinkLight);
@@ -76,7 +80,14 @@ const cashCues=new T.InstancedMesh(chevron.geometry,new T.MeshBasicMaterial({col
 function markCash(d,t){let count=0,previous=-Infinity;for(const o of items){if(o.type!=='cash'||o.done||o.d<d+8||o.d>d+125||o.d<previous+38)continue;previous=o.d;cashCuePose.position.set(center(o.d)+o.x,height(o.d)+o.y+1.45+Math.sin(t*3)*.09,-o.d);cashCuePose.scale.setScalar(.66);cashCuePose.updateMatrix();cashCues.setMatrixAt(count++,cashCuePose.matrix);if(count===8)break;}cashCues.count=count;cashCues.instanceMatrix.needsUpdate=true;}
 
 const stage=concert(scene);const rush=rushEffects(scene);
-let state={...newState(),spirit:0,mission:{...missionState(),story:true}},items=missionItems(course()),mode='menu',input={},last=performance.now(),displayD=65,toastTime=0,shake=0,hitstop=0,fireTimer=0,best=0,muted=true,ac=null,accumulator=0,auroraEnergy=.22;
+function chaseCourse(){
+ const route=missionItems(course());
+ // Keep the landing porch outside the runner and train sightlines.
+ const porch=route.find(o=>o.d===3238&&o.landing==='porch');
+ if(porch)porch.x=23;
+ return route;
+}
+let state={...newState(),spirit:0,mission:{...missionState(),story:true}},items=chaseCourse(),mode='menu',input={},last=performance.now(),displayD=65,toastTime=0,shake=0,hitstop=0,fireTimer=0,best=0,muted=true,ac=null,accumulator=0,auroraEnergy=.22;
 try{best=Number(localStorage.getItem('spirit-best'))||0}catch{}
 const hero=await cinematicHero(),player=hero.root;scene.add(player);const cargo=new T.Group();const barrage=treeBarrage(scene);const deliveriesFX=deliveryEffects(scene,player);
 const alpine=createAlpine(scene);
@@ -139,8 +150,19 @@ function scenery(d,t){
 }
 
 const active=new Map(),pools={};for(const key in prototypes)pools[key]=[];
+const giftLamp=new T.PointLight(0xffcd56,0,8,1.45);
+scene.add(giftLamp);
+const haloCanvas=document.createElement('canvas');
+haloCanvas.width=haloCanvas.height=128;
+const paint=haloCanvas.getContext('2d');
+const halo=paint.createRadialGradient(64,64,0,64,64,64);
+halo.addColorStop(0,'#fff3ab');halo.addColorStop(.35,'#ffd03588');halo.addColorStop(1,'#ffaf1800');
+paint.fillStyle=halo;paint.fillRect(0,0,128,128);
+const beacon=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(haloCanvas),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+beacon.scale.set(5,5,1);beacon.position.y=1;prototypes.parcel.add(beacon);
 const shadowTypes=new Set(['parcel','rider','cannonCrew','snowman','ice','barrier']);
 function syncItems(d,t){
+ giftLamp.intensity=0;
  for(const [id,m]of active){const o=m.userData.item;if((o.type==='parcel'&&!o.available)||(o.done&&o.type!=='gift')||o.d<d-18||o.d>d+(o.type==='recipient'?120:200)){scene.remove(m);pools[o.type].push(m);active.delete(id)}}
  for(const o of items){
   if(o.type==='ridgeGun'||o.type==='traveler'||(o.type==='parcel'&&!o.available)||o.type==='eye'||o.type==='cash'||o.type==='booth'||o.type==='fallenTree')continue;
@@ -159,14 +181,22 @@ function syncItems(d,t){
   const loot=['money','toy'].includes(o.type);
   const x=o.type==='recipient'?recipientX(o,state):o.type==='citizen'?o.x+Math.sin(state.time*1.4+o.phase)*2.5:o.x;
   place(m,o.d,x,o.y+(loot?.25+Math.sin(t*3+o.id)*.18:0));
+  if(o.type==='snowman')m.scale.setScalar(o.giantSnow?2.18:1);
   if(o.type==='icicle')m.rotation.z=o.release>t?.09*Math.sin(t*65):0;
   if(o.type==='cannonCrew'){m.scale.setScalar(1.35);poseCrew(m,o,t);}
-  if(o.type==='rider'){m.scale.setScalar(1.38);poseRider(m,o,t);}
-  if(o.type==='parcel'){m.getObjectByName('extraGift0').visible=o.size>=2;m.getObjectByName('extraGift1').visible=o.size>=3;m.scale.setScalar(1.16);const arrow=m.getObjectByName('dropArrow');if(arrow){arrow.position.y=2.05+.2*Math.sin(t*4.5+o.id);arrow.rotation.y=t*1.6;}}
+  if(o.type==='rider'){
+    m.scale.setScalar(1.38);
+    poseRider(m,o,t);
+    if(o.spin && mode==='play')burst(center(o.d)+o.x,height(o.d)+o.y+.6,-o.d,C.gold,4,2,3);
+  }
+  if(o.type==='parcel'){m.getObjectByName('extraGift0').visible=o.size>=2;m.getObjectByName('extraGift1').visible=o.size>=3;m.scale.setScalar(1.82);
+   giftLamp.position.set(center(o.d)+o.x,height(o.d)+2.6,-o.d+2.4);
+   giftLamp.intensity=28+6*Math.sin(t*6);
+   const arrow=m.getObjectByName('dropArrow');if(arrow){arrow.position.y=2.05+.2*Math.sin(t*4.5+o.id);arrow.rotation.y=t*1.6;}}
   if(o.type==='pane')m.scale.set(o.arcade?13:20,o.arcade?7:10,1);
   if(loot)m.rotation.y=t*1.1+o.id;
   else if(o.type==='recipient'){
-   m.rotation.y=-Math.sign(o.x)*.47;
+   m.rotation.y=o.tunnelCatch?0:-Math.sign(o.x)*.47;
    const flight=state.deliveries.find(f=>f.target===o);
    const address=m.getObjectByName('address');
    address.getObjectByName('crew').visible=o.d<d+80;
@@ -185,6 +215,34 @@ particles.frustumCulled=false;scene.add(particles);let particleNext=0;
 const sparkSizes=new Float32Array(particleCount).fill(1);particleGeo.setAttribute('sparkScale',new T.BufferAttribute(sparkSizes,1));
 const rockets=[];let valleyTimer=0,valleySalvo=0;let shellNumber=0,ambientAt=0;
 
+function lensSnow(finale=false){
+ const spray=document.createElement('div');
+ spray.className='lens-snow';
+ document.body.append(spray);
+ for(let i=0;i<(finale?65:13);i++){
+   const blob=document.createElement('i');
+   const radius=finale?14+Math.random()*29:6+Math.random()*14;
+   blob.style.cssText='left:'+Math.random()*100+'%;top:'+(finale?Math.random()*100:35+Math.random()*65)+'%;width:'+radius+'vmax';
+   spray.append(blob);
+ }
+ const animation=spray.animate([
+   {opacity:0,transform:'scale(.35)'},{offset:.19,opacity:finale?1:.55,transform:'scale(1)'},
+   {offset:.46,opacity:finale?1:.3,transform:'translateY(2%)'},
+   {opacity:0,transform:'translateY(18%) scale(1.12)'}
+ ],{duration:finale?1700:610});
+ animation.onfinish=()=>spray.remove();
+}
+function spinFirework(o){
+ const x=center(o.d)+o.x,y=height(o.d)+o.y,z=-o.d;
+ burst(x,y,z,C.gold,72,14);
+ for(let n=0;n<96;n++){
+   const i=particleNext++%particleCount,p=particleData[i];
+   const angle=n*Math.PI/12,speed=9+Math.floor(n/24)*3.5;
+   Object.assign(p,{x,y,z,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed*.85,
+     vz:Math.sin(n*7)*4,life:3.7,max:3.7,glint:1+n%7,falling:true});
+   sparkSizes[i]=16;colors.set(n%3?[1,.65,.08]:[.1,1,.72],i*3);
+ }
+}
 function sprayPowder(offset){
  const source=50+Math.max(-15,Math.min(15,offset*3));
  for(let i=0;i<12;i++){
@@ -200,7 +258,7 @@ function burst(x,y,z,color,count=55,force=9,scale=1){
  const c=new T.Color(color);
  for(let n=0;n<count;n++){
   const i=particleNext++%particleCount,p=particleData[i];
-  Object.assign(p,{glint:0,x,y,z,vx:(Math.random()-.5)*force,vy:(Math.random()-.12)*force,vz:(Math.random()-.5)*force,life:.8+Math.random()*.9,max:2});
+  Object.assign(p,{glint:0,falling:false,x,y,z,vx:(Math.random()-.5)*force,vy:(Math.random()-.12)*force,vz:(Math.random()-.5)*force,life:.8+Math.random()*.9,max:2});
   sparkSizes[i]=count>=100?3.2:scale;colors.set([c.r,c.g,c.b],i*3);
  }
 }
@@ -210,12 +268,17 @@ function emitCarvePowder(wx,wy,wz,vx,speed){
  const c=new T.Color(0xdcf3ff);
  for(let n=0;n<count;n++){
   const i=particleNext++%particleCount,p=particleData[i];
-  Object.assign(p,{glint:0,x:wx+side*.9+(Math.random()-.5)*.28,y:wy+.08+Math.random()*.18,z:wz+.8+Math.random()*.9,vx:side*(1.8+intensity*.35)+(Math.random()-.5)*1.4,vy:1.1+intensity*.14+Math.random()*1.1,vz:2.4+speed*.07,life:.32+Math.random()*.28,max:.6});
+  Object.assign(p,{glint:0,falling:false,x:wx+side*.9+(Math.random()-.5)*.28,y:wy+.08+Math.random()*.18,z:wz+.8+Math.random()*.9,vx:side*(1.8+intensity*.35)+(Math.random()-.5)*1.4,vy:1.1+intensity*.14+Math.random()*1.1,vz:2.4+speed*.07,life:.32+Math.random()*.28,max:.6});
   sparkSizes[i]=1.5+intensity*.08;colors.set([c.r,c.g,c.b],i*3);
  }
 }
 function updateParticles(dt){
- for(let i=0;i<particleCount;i++){const p=particleData[i];if(p.life>0){p.life-=dt;if(p.glint)sparkSizes[i]=(5+12*Math.pow(.5+.5*Math.sin(p.life*20+p.glint),4))*Math.min(1,p.life*3);p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=8*dt;positions.set([p.x,p.y,p.z],i*3)}else positions[i*3+1]=-10000}
+ for(let i=0;i<particleCount;i++){const p=particleData[i];if(p.life>0){p.life-=dt;if(p.glint)sparkSizes[i]=(5+12*Math.pow(.5+.5*Math.sin(p.life*20+p.glint),4))*Math.min(1,p.life*3);p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=8*dt;
+ if(p.falling){
+   const ground=height(-p.z)+.12;
+   if(p.y<=ground){p.y=ground;p.vx=p.vy=p.vz=0;p.life=Math.min(.32,p.life);}
+ }
+ positions.set([p.x,p.y,p.z],i*3)}else positions[i*3+1]=-10000}
  particleGeo.attributes.position.needsUpdate=true;particleGeo.attributes.color.needsUpdate=true;particleGeo.attributes.sparkScale.needsUpdate=true;
 }
 
@@ -260,18 +323,31 @@ function toast(text){$('toast').textContent=text;$('toast').style.opacity=1;toas
 function events(){
  for(const e of state.events){
   const o=e.item,pan=panOf(o);
+  if(state.d>2520&&state.d<2805&&['snowman','spinLaunch','spinSmash','runnerBump'].includes(e.type)&&state.time>(state.nextSpray||0)){
+    lensSnow();state.nextSpray=state.time+.48;
+  }
   switch(e.type){
+   case'catchBreak':cue('cheer-b');toast('SPECIAL DELIVERY · EXIT OPEN!');break;
+   case'spinLaunch':cue('sling');sprayPowder(o.x-state.x);break;
+   case'spinSmash':burst(center(o.d)+o.x,height(o.d)+1.6,-o.d,C.snow,100,13);cue('snow-hit',0,pan);break;
+   case'spinFlare':spinFirework(o);cue('shell',0,pan);cue('glitter',.15,pan);toast('SPINOUT FIREWORK! +250');break;
+   case'treeFinale':lensSnow(true);noise(.65,.24);cue('cheer-b');break;
    case'crewTagged':cue('snow-hit',0,pan);burst(center(o.d)+o.x,height(o.d)+1.4,-o.d,0x76ff45,28,7);break;
    case'icicleBreak':burst(center(o.d)+o.x,height(o.d)+o.y+.6,-o.d,C.cyan,43,7);debris.burst(center(o.d)+o.x,height(o.d)+o.y+.7,-o.d,C.snow);cue('ice',0,pan);break;
    case'crewBreak':cue('snow-hit',0,pan);burst(center(o.d)+o.x,height(o.d)+1.55,-o.d,0x72ff3d,70,10);noise(.18,.12);toast('CANNON CREW SILENCED +360');break;
-   case'riderHit':cue('snow-hit',0,pan);burst(center(o.d)+o.x,height(o.d)+2,-o.d,0x69ff2b,54,8);noise(.14,.09);toast('RIVAL SPINOUT +240');break;
+   case'spinBoost':
+     cue('snow-hit',0,pan);
+     burst(center(o.d)+o.x,height(o.d)+1.5,-o.d,0x85ff79,20,5);
+     if(o.spinRate===12)toast('SPIN BOOST · RAM FOR FIREWORKS!');
+     break;
    case'targetLocked':cue('lockOn',0,pan);cue('lockAccent',.14,pan);break;
    case'armorSkid':cue('giantFall');shake=.2;noise(.24,.15);burst(player.position.x,player.position.y,player.position.z,C.gold,110,14);burst(player.position.x,player.position.y+.4,player.position.z,0x68ffb0,50,10);auroraEnergy=1;toast('ARMOR GRIND · AURORA ENCORE!');break;
    case'expressArrival':cue('expressWhistle',0,.55);break;
    case'expressDeparture':cue('expressDepart',0,.55);break;
-   case'trainReady':toast('ALONGSIDE THE NORTH STAR EXPRESS · GRAB GIFTS!');break;
+   case'trainReady':break;
    case'restored':toast('CHRISTMAS RESTORED · 5s SHIELD');cue('cheer-b');break;
-   case'valleyLaunch':auroraEnergy=1;toast('NORTH STAR EXPRESS · FOLLOW THE TRAIN');sound(380,.44,'triangle',.06,660);break;
+   case'avalancheImpact':shake=.55;noise(1.7,.15);sound(80,1.5,'sine',.15,25);break;
+   case'valleyLaunch':auroraEnergy=1;sound(380,.44,'triangle',.06,660);break;
    case'railDelivery':cue('cheer-b',0,.45);toast('NORTH STAR EXPRESS · SPECIAL DELIVERY! +500');sound(690,.3,'triangle',.06,430);break;
    case'ridgeBreak':burst(center(o.d)+o.x,height(o.d)+o.y,-o.d,C.gold,150,21);noise(.3,.16);toast('RIDGE CANNON SILENCED +400');break;
    case'powderCrash':{cue('impact',0,pan);const x=center(o.d)+o.x,y=height(o.d)+o.r,z=-o.d;burst(x,y,z,0xeefaff,150,19);debris.burst(x,y,z,0xdaefff);for(let i=0;i<6;i++){const angle=i*Math.PI/3;burst(x+Math.cos(angle)*o.r,y-.8,z+Math.sin(angle)*o.r,0xc5dbec,20,11);}sprayPowder(o.x-state.x);shake=.32;noise(.34,.16);hitstop=.065;toast('GIANT SNOWBALL CRASH');break;}
@@ -304,13 +380,13 @@ function events(){
    case'gift':toast('GIFT IN HAND · LOCK YOUR WHO');break;
    case'toy':case'money':burst(center(o.d)+o.x,height(o.d)+1+o.y,-o.d,e.type==='money'?C.gold:C.green,22,5);sound(700+(state.combo%8)*90,.14,'sine',.065,300);if(state.combo%5===0)toast(`${Math.min(5,1+Math.floor(state.combo/5))}× COMBO · KEEP CARVING`);break;
    case'snowman':case'ice':burst(center(o.d)+o.x,height(o.d)+1.4,-o.d,e.type==='ice'?C.cyan:C.snow,95,15);debris.burst(center(o.d)+o.x,height(o.d)+1.4,-o.d,e.type==='ice'?C.cyan:C.snow);shake=.15;hitstop=.04;noise(.24,.16);sound(e.type==='ice'?1000:100,.2,'triangle',.065,-70);toast(e.type==='ice'?'ICE COLD! +300':'SNOWMAN SHATTER! +200');break;
-   case'ramp':cue('ramp');toast(state.mission.rainJump?plazas[state.mission.shower].toUpperCase():o.gap?'BOOST GAP · SEND IT!':'BIG AIR HOP');break;
+   case'ramp':cue('ramp');toast(state.mission.rainJump?(state.mission.parade.glide?'GIANT BONUS':plazas[state.mission.shower]).toUpperCase():o.gap?'BOOST GAP · SEND IT!':'BIG AIR HOP');break;
    case'jump':sound(180,.15,'sine',.05,200);break;
-   case'land':shake=.11;noise(.12,.1);burst(player.position.x,player.position.y+.15,player.position.z,0xdff4ff,28,7,1.8);if(e.value>1)toast(`STUCK THE LANDING · +${Math.round(e.value*90)}`);break;
+   case'land':shake=.11;noise(.12,.1);burst(player.position.x,player.position.y+.15,player.position.z,0xdff4ff,28,7,1.8);if(e.value>1&&!inFlight(state))toast(`STUCK THE LANDING · +${Math.round(e.value*90)}`);break;
    case'crash':shake=.48;noise(.34,.22);sound(130,.3,'sawtooth',.065,-80);toast(o.type==='citizen'?'WATCH THE WHOS! −1 ♥':o.type==='fallenTree'?'TREE IMPACT! −1 ♥':'BARRIER HIT! −1 ♥');$('flash').style.background='#ff5774';$('flash').style.opacity=.24;break;
    case'blast':burst(player.position.x,player.position.y+1,player.position.z-6,C.green,160,28);shake=.24;noise(.38,.22);sound(90,.48,'sawtooth',.075,-60);toast('GRINCH CHAOS BLAST!');$('flash').style.background='#c8ff93';$('flash').style.opacity=.18;break;
    case'near':toast('CLOSE CALL! +100');sound(500,.14,'sine',.03,200);break;
-   case'finish':finish();break;
+   case'finish':finish();if(state.health>0)$('overlay').animate([{opacity:0},{offset:.62,opacity:0},{opacity:1}],{duration:1550});break;
   }
  }
 }
@@ -339,10 +415,11 @@ function hud(){
  $('routebar').style.width=`${Math.min(100,state.d/CONFIG.length*100)}%`;
  $('remaining').textContent=`${Math.max(0,Math.ceil(CONFIG.length-state.d)).toLocaleString()} m TO WHOVILLE`;
  const chapterIndex=chapterAt(state.d);
- $('zone').textContent=state.mission.rainJump?plazas[state.mission.shower]:'0'+(chapterIndex+1)+' / 07   '+chapters[chapterIndex][1];
+ $('zone').textContent=state.mission.rainJump?(state.mission.parade.glide?'GIANT BONUS':plazas[state.mission.shower]):'0'+(chapterIndex+1)+' / 07   '+chapters[chapterIndex][1];
  $('speed').textContent=Math.round(state.speed*3.6);
  $('boostbar').style.width=`${state.boost}%`;
- $('boostHint').textContent=hasPad?'RT / R2 BOOST · QUICK RECHARGE':'↑ BOOST · QUICK RECHARGE';
+ $('boostHint').textContent=hasPad?'HOLD RT / R2 TO BOOST':window.matchMedia('(pointer:coarse)').matches?'HOLD BOOST':'HOLD ↑ TO BOOST';
+ document.body.classList.toggle('giantFlight',inFlight(state));
  $('hearts').textContent='♥ '.repeat(Math.max(0,state.health))+'♡ '.repeat(5-state.health);
  const rainPanel=$('rainPanel');
  const touch=window.matchMedia('(pointer:coarse)').matches;
@@ -360,17 +437,26 @@ function hud(){
 
 function start(){
  reactions.reset();resetTracks();queuedThrow=false;previousZone=0;auroraEnergy=.22;
- state={...newState(),spirit:0,mission:{...missionState(),story:true}};items=missionItems(course());
+ state={...newState(),spirit:0,mission:{...missionState(),story:true}};items=chaseCourse();
  const chapter=new URLSearchParams(location.search).get('chapter');
  if(['rain1','rain2','rain3'].includes(chapter)){state.d=GAPS[Number(chapter.at(-1))-1].start-55;state.speed=40;}
+ else if(chapter==='finale'){state.d=4099;state.speed=40;state.delivered=16;state.smashes=20;state.mission.showers=[5,5,5];state.finaleGifts=3;}
+ else if(chapter==='avalanche'){state.d=2985;state.speed=38;state.y=39;state.cash=8;state.mission.boss.eyes=2;state.mission.boss.tilt=.72;for(const eye of items.filter(o=>o.type==='eye'))eye.done=true;}
  else if(chapter==='starfall'){state.d=2520;state.speed=45;state.inventory=0;state.cash=4;state.mission.phase='deliver';}
+ else if(chapter==='catch'){state.d=601;state.speed=30;}
+ else if(chapter==='spin'){state.d=217;state.speed=43;state.x=-2;}
  else if(chapter==='ice'){state.d=470;state.speed=38;state.inventory=0;state.cash=4;}
  mode='play';input={};accumulator=0;
  for(const [id,m]of active){scene.remove(m);pools[m.userData.item.type].push(m)}active.clear();
  $('menu').hidden=true;$('postcard').hidden=true;$('hud').hidden=false;$('touch').hidden=false;$('pause').hidden=false;$('overlay').hidden=true;
  document.body.classList.add('playing');
  lastBeat=-1;bass=0;soundtrack.currentTime=0;enableAudio();playTrack();
- if(!chapter?.startsWith('rain'))toast(chapter==='starfall'?'CLOCKWORK AVALANCHE · REACH THE LAUNCH RAMP':chapter==='ice'?'ICE PASSAGE AHEAD · HOLD FIRE TO BREAK THROUGH':'FOLLOW THE GOLD CHEVRON · GRAB YOUR FIRST BUNDLE');
+ if(!chapter)toast('STEER INTO THE GLOWING GIFTS');
+ else if(chapter==='avalanche')toast('SKID OFF THE GIANT · MAKE IT RAIN');
+ else if(chapter==='catch')toast('HOLD FIRE · GRAB THE TUNNEL GIFT');
+ else if(chapter==='spin')toast('RAM THE SPINNING RIDER');
+ else if(chapter==='finale')toast('STEER INTO THE TREE!');
+ else if(!chapter.startsWith('rain'))toast(chapter==='starfall'?'CLOCKWORK AVALANCHE · REACH THE LAUNCH RAMP':chapter==='ice'?'ICE PASSAGE AHEAD · HOLD FIRE TO BREAK THROUGH':'FOLLOW THE GOLD CHEVRON · GRAB YOUR FIRST BUNDLE');
  hud();
 }
 function pause(){
@@ -389,12 +475,12 @@ function finish(){
 }
 
 let queuedThrow=false;
-const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'brake',KeyS:'brake',Space:'action',ArrowUp:'boost',KeyJ:'jump',ShiftLeft:'boost',ShiftRight:'boost',KeyE:'blast',KeyF:'fire'};
+const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'brake',Space:'action',ArrowUp:'up',KeyJ:'jump',ShiftLeft:'boost',ShiftRight:'boost',KeyE:'blast',KeyF:'fire'};
 let photoReturn='play';
 document.addEventListener('keydown',e=>{
  if(e.code==='KeyP'&&!e.repeat){if(mode==='play'){cancelAction(state);input={};photoReturn=mode;mode='photo';soundtrack.pause();document.body.classList.add('photo');}else if(mode==='photo'){mode=photoReturn;document.body.classList.remove('photo');playTrack();}return;}
  if(e.code==='Space'&&!e.repeat&&mode==='play')queuedThrow=true;
- if(keys[e.code]&&mode==='play'){e.preventDefault();input[keys[e.code]]=true}
+ if(keys[e.code]&&mode==='play'){e.preventDefault();if(e.repeat)return;input[keys[e.code]]=true}
  if(e.code==='Escape'&&!e.repeat)pause();
 });
 document.addEventListener('keyup',e=>{if(keys[e.code])input[keys[e.code]]=false});
@@ -428,8 +514,7 @@ function animate(now){
  const gamepad=readController(devices,mode);
  if(gamepad.pause)pause();else if(gamepad.start)start();
  if(gamepad.throwEdge)queuedThrow=true;
- const liveInput={...input,steer:gamepad.controls.steer};
- for(const key of ['action','boost','brake','jump','blast','fire'])liveInput[key]=!!(input[key]||gamepad.controls[key]);
+ const liveInput=drive(state,input,gamepad.controls);
  document.body.classList.toggle('has-controller',gamepad.connected);
 
  const rawDelta=(now-last)/1000;costAverage+=.05*(Math.min(.15,rawDelta)-costAverage);
@@ -476,7 +561,8 @@ function animate(now){
 
  hero.update(simDt,mode==='menu'?t:state.time,state);
  barrage.update(state,items);deliveriesFX.update(state);scenery(d,t);markCash(d,t);
- updateRoute(d,t,state.rainUntil,glow,state.mission.showers);updateGiant(state,items,d);updateParadeArt(state,items,d);
+ if(d>2820&&d<2900)document.querySelectorAll('.lens-snow').forEach(el=>el.remove());
+ updateRoute(d,t,state.rainUntil,glow,state.mission.showers);updateGiant(state,items,d);slide.update(state);updateParadeArt(state,items,d);
  syncItems(d,t);rush.update(state,items,t,d);stage.update(d,t);
 
  const x=center(d)+(mode==='menu'?1:state.x),y=height(d)+(mode==='menu'?0:state.y);
@@ -527,13 +613,14 @@ function animate(now){
   const valley=state.mission.parade.trainTime!==null&&d<3310;
   if(valley&&!state.mission.aim){
    const pull=Math.min(1,Math.max(0,(state.time-state.mission.parade.trainTime-.45)*1.9));
-   camera.position.y+=pull*(5.2+state.y*.06);camera.position.z+=pull*6.8;
+   camera.position.y=camY+pull*(5.2+state.y*.06);camera.position.z+=pull*6.8;
    camera.lookAt(center(d+34)+state.x*.35,height(d+28)+2.4+state.y*.32,-d-32);
   }
   if(valley&&!state.mission.aim&&state.mission.parade.track<75&&state.mission.parade.track>-100&&!state.mission.parade.skid){
    const rail=railPose(state.mission.parade.track,center),u=Math.min(.72,Math.max(0,(d-3020)/38));
    camera.lookAt(T.MathUtils.lerp(center(d+38)+state.x*.38,rail.x,u),T.MathUtils.lerp(height(d+30)+state.y*.55,height(rail.d)+6.5,u),-T.MathUtils.lerp(d+38,rail.d,u));
   }
+
   const jump=GAPS[state.mission.shower];
   if(jump && d<jump.end+16 && d>=jump.start-13){
     const amount=T.MathUtils.smoothstep(d,jump.start-13,jump.start+8)*(1-T.MathUtils.smoothstep(d,jump.end-24,jump.end+16));
@@ -542,6 +629,8 @@ function animate(now){
     camLookAt.lerp(new T.Vector3(x-side*2,y-10,-d-14),amount);
     camera.lookAt(camLookAt);
   }
+  slide.frame(camera,state,x,y);
+
   const targetFov=state.mission.aim?55:state.mission.rainJump?73:valley?74:liveInput.boost&&state.boost>2?73:63;
   camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();
   if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*1.4);}
@@ -595,7 +684,7 @@ function animate(now){
    for(let k=0;k<115;k++){
     const ku=k/115,angle=ku*Math.PI*(r.kind===1?5:2),radius=r.kind===1?4+ku*12:r.kind===2?11+4*Math.cos(5*angle):13;
     const j=particleNext++%particleCount,c=k%5===0?gold:tint;
-    Object.assign(particleData[j],{glint:r.valley?k*.73+.1:0,x:rx+(r.valley?.23*Math.cos(angle)*radius:0),y:ry+(r.valley?.23*Math.sin(angle)*radius:0),z:rz,vx:Math.cos(angle)*radius,vy:2+Math.sin(angle)*radius,vz:3+4*Math.sin(2*angle)+Math.random()*2,life:1.1+Math.random()*.6});
+    Object.assign(particleData[j],{falling:false,glint:r.valley?k*.73+.1:0,x:rx+(r.valley?.23*Math.cos(angle)*radius:0),y:ry+(r.valley?.23*Math.sin(angle)*radius:0),z:rz,vx:Math.cos(angle)*radius,vy:2+Math.sin(angle)*radius,vz:3+4*Math.sin(2*angle)+Math.random()*2,life:1.1+Math.random()*.6});
     sparkSizes[j]=7.5;colors.set([c.r,c.g,c.b],j*3);
    }
    rockets.splice(i,1);
@@ -608,12 +697,12 @@ function animate(now){
  updateTarget();
  renderer.info.reset();
  if(lightweight)renderer.render(scene,camera);else post.render(scene,camera);
- reactions.render(state.time,mode==='play',deliveriesFX.waves,hazardSoon(state,GAPS)&&!GAPS.some(g=>d>=g.start-16&&d<g.end+8));
+ reactions.render(state.time,mode==='play',deliveriesFX.waves,!state.mission.rainJump&&!(state.mission.watch?.tunnelCatch&&d<755)&&hazardSoon(state,GAPS)&&!GAPS.some(g=>d>=g.start-16&&d<g.end+8));
 
  samples.push(rawDelta*1000);if(samples.length>300)samples.shift();
  if(now-reportAt>1000){
   reportAt=now;const sorted=[...samples].sort((a,b)=>a-b);
-  metrics.textContent=JSON.stringify({mode,spirit:state.spirit,showers:state.mission.showers,d:Math.round(d),simTime:state.time,slow:state.slow,target:state.targetId,y:state.y,speed:state.speed,cash:state.cash,inventory:state.inventory,delivered:state.delivered,rain:state.rainCount,rainCharge:state.rainCharge,thrusting:state.thrusting,boost:state.boost,shots:state.shots,health:state.health,gapRecovery:state.gapRecovery,bestAir:state.bestAir,air:state.air,fps:Math.round(1000/(samples.reduce((a,b)=>a+b,0)/samples.length)),p95:sorted[Math.floor(sorted.length*.95)],calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,audioTime:soundtrack.currentTime,audioPlaying:!soundtrack.paused,audioMuted:soundtrack.muted});
+  metrics.textContent=JSON.stringify({mode,flight:inFlight(state),turn:orbit(state),crash:!!state.mission.parade.crashed,spirit:state.spirit,showers:state.mission.showers,d:Math.round(d),simTime:state.time,slow:state.slow,target:state.targetId,y:state.y,speed:state.speed,cash:state.cash,inventory:state.inventory,delivered:state.delivered,rain:state.rainCount,rainCharge:state.rainCharge,thrusting:state.thrusting,boost:state.boost,shots:state.shots,health:state.health,gapRecovery:state.gapRecovery,bestAir:state.bestAir,air:state.air,fps:Math.round(1000/(samples.reduce((a,b)=>a+b,0)/samples.length)),p95:sorted[Math.floor(sorted.length*.95)],calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,audioTime:soundtrack.currentTime,audioPlaying:!soundtrack.paused,audioMuted:soundtrack.muted});
  }
 }
 

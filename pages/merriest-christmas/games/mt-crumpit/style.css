@@ -246,3 +246,37 @@ body.photo>header,body.photo>#hud,body.photo>#toast,body.photo>#air,body.photo>.
  #rainAction{font-size:clamp(17px,4vw,34px)}
 }
 @media(prefers-reduced-motion:reduce){.showering #rainPanel:not(.empty) #rainAction{animation:none}}
+
+/* Reaction broadcast and left-side drive controls */
+.playing .hud-bottom-right{left:2vw;right:auto;bottom:3vh;align-items:flex-start}
+.playing .hud-bottom-left{left:2vw;bottom:calc(3vh + 60px)}
+.playing .speed{width:clamp(160px,18vw,270px);text-align:left}
+.playing .speed .bar{height:9px}
+.playing #boostHint{font:900 clamp(12px,1.1vw,18px) system-ui;color:#c2faff;letter-spacing:.06em}
+body.playing :is(#catchCam,.catch-tile)[data-views]{
+ --width:min(24.25vw,43vh);
+ --height:min(22vh,15.16vw);
+ --gap:1vh;
+ --count:1;
+ position:fixed;right:calc(16.6667vw - var(--width)/2);
+ top:calc(50vh + (var(--slot) - (var(--count) - 1)/2)*(var(--height) + var(--gap)) - var(--height)/2);
+ width:var(--width);height:var(--height);aspect-ratio:auto;box-sizing:border-box;
+ border:2px solid #ffe29d;border-radius:10px;box-shadow:0 4px 20px #06122299;
+ pointer-events:none;overflow:hidden;z-index:4}
+body.playing :is(#catchCam,.catch-tile)[data-views="2"]{--count:2}
+body.playing :is(#catchCam,.catch-tile)[data-views="3"]{--count:3}
+body.playing :is(#catchCam,.catch-tile) :is(span,b){font-size:clamp(10px,1vw,15px);padding:4px 10px}
+.playing.showering #rainPanel.ready{left:50vw;top:3vh;bottom:auto;width:44vw;padding:10px;z-index:5}
+.playing.showering #rainAction{font-size:clamp(18px,3.35vw,55px)}
+.lens-snow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:40}
+.lens-snow i{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(ellipse,#fff 10%,#e4f5ffed 32%,#e1f5ff55 60%,transparent 70%)}
+@media(pointer:coarse){
+ .playing .hud-bottom-right{bottom:76px}
+ .playing .hud-bottom-left{bottom:126px}
+ #touch{z-index:8}
+ .playing.showering #rainPanel.ready{top:14vh;bottom:auto;width:58vw}
+}
+
+.playing:has(#telegraph:not([hidden])) :is(#missionTask,#toast){display:none!important}
+
+body.giantFlight.showering #rainPanel{transform:translateX(-50%) scale(.82);transform-origin:top center}

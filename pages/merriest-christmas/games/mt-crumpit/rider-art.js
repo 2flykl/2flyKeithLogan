@@ -1,3 +1,4 @@
+import {spinAngle} from './spinout.js';
 import * as T from './vendor/three.module.min.js';
 import {ball,tube,lathe} from './models.js';
 import {consolidate} from './alpine.js';
@@ -6,7 +7,7 @@ import {consolidate} from './alpine.js';
 export function carnivalRider(style){
  const coat=[0x188984,0xb44468,0x5b53a1][style],trim=[0xffae46,0xbfe48e,0xffbd7c][style];
  const skin=[0xeab282,0xac745a,0xf5c7a2][style],hair=[0x8e4130,0x472f40,0xcc7032][style];
- const sled=new T.Group(),body=new T.Group(),snow=new T.Group();
+ const sled=new T.Group(),body=new T.Group();
  for(const x of [-.57,.57]){
   tube(sled,[[x,.12,-1.24],[x,.09,.68],[x,.25,1.18],[x,.52,1.31],[x,.64,1.17]],.07,0xdab368);
   tube(sled,[[x,.15,-.65],[x,.45,-.4],[x,.45,.58],[x,.15,.76]],.055,0x70452d);
@@ -37,16 +38,14 @@ export function carnivalRider(style){
  const x=(i-1.5)*.11,lean=(style-1)*.21;
  tube(body,[[x,2.23,-.1],[x+lean,2.47+i*.04,-.17],[x+lean+.10,2.51+i*.04,-.24],[x+lean+.16,2.45+i*.04,-.27]],.046,hair);
  }
- for(let i=0;i<9;i++)ball(snow,0x68c923,Math.sin(i*2)*.37,1.05+i*.14,.27+Math.cos(i)*.06,.22,.15,.16);
- const model=new T.Group();model.add(consolidate(sled,true),consolidate(body,true),consolidate(snow,true));return model;
+ const model=new T.Group();
+ model.add(consolidate(sled,true),consolidate(body,true));
+ return model;
 }
+
 export function poseRider(model,o,time){
- const [sled,body,snow]=model.children,age=o.hitAt==null?0:Math.max(0,time-o.hitAt);
- const kick=Math.min(1,age/1.1);
- model.rotation.y=o.hitAt!=null&&o.style===0?kick*Math.PI*3.7:.18*Math.cos(time*3+o.id);
- body.position.set(o.style===2?kick*2.2:0,o.style===2?Math.sin(kick*Math.PI)*1.9:0,0);
- body.rotation.z=o.style===2?kick*2.6:Math.sin(time*5+o.id)*.09;
- sled.rotation.z=Math.sin(time*4+o.id)*.055;
- snow.visible=o.hitAt!=null&&o.style===1;
- snow.position.copy(body.position);snow.rotation.copy(body.rotation);
+ const body=model.children[1];
+ model.rotation.y=o.spin?time*26*o.spin.side:spinAngle(o,time);
+ model.rotation.z=o.spin?.side*.16||0;
+ body.rotation.z=.19*Math.sin(time*15);
 }

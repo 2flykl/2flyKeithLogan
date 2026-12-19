@@ -4,7 +4,7 @@ import {winterFir} from './winter-village.js';
 import * as T from './vendor/three.module.min.js';
 import {box,ball,tube,lathe,mat,mesh,gift} from './models.js';
 import {consolidate} from './alpine.js';
-import {addressProps} from './post-route-art.js';
+import {addressProps,thinIce} from './post-route-art.js';
 
 const trim=mat(0xffe2b3,.06,.8),boot=mat(0x382c39,.2,.6),gold=mat(0xdca754,.6,.32);
 const coats=[0xb6384d,0x177466,0x7863a9,0xe29a39,0x316a91];
@@ -82,6 +82,19 @@ export function poseAddress(root,o,now,approach=0){
   }
  });
  const present=root.getObjectByName('landed');present.visible=served&&(kind!=='kids'||age<.68);present.position.set(0,kind==='truck'?1:kind==='catch'?1.95+.74*Math.max(0,1-age/.28)**2+Math.max(0,Math.sin(age*9))*.65:.55,kind==='catch'?2:.8);
+ if(o.tunnelCatch){
+   const actor=crew.children[0];
+   const u=Math.min(1,age/.42);
+   const fall=u*u;
+   for(const child of root.children)child.visible=child===crew||child===present&&served||child===warmPool;
+   actor.position.set(0,.08+.7*Math.sin(u*Math.PI),-fall*1.6);
+   actor.rotation.x=-fall*1.38;
+   actor.rotation.z=.12*Math.sin(age*14);
+   for(const side of [-1,1])actor.getObjectByName('arm'+side).rotation.z=side*(1.95+.35*Math.sin(now*8));
+   present.position.set(0,actor.position.y+1.8*Math.cos(actor.rotation.x)+.34,actor.position.z+.48+1.8*Math.sin(actor.rotation.x));
+   present.rotation.x=actor.rotation.x;
+   return;
+ }
  const scraps=root.getObjectByName('scraps');scraps.visible=served&&kind==='kids'&&age>.42&&age<2.3;
  if(scraps.visible)scraps.children.forEach((p,i)=>{const t=Math.max(0,age-.42-i*.027),a=i*2.4;p.position.set(Math.cos(a)*t*2.4,.75+t*(3.6+i%3*.55)-t*t*3,1+Math.sin(a)*t*1.7);p.rotation.set(t*7,a+t*5,a);});
 }
@@ -102,6 +115,11 @@ export function reactionView(renderer,templates,world){
  for(let i=1;i<3;i++){const frame=first.cloneNode(true);frame.removeAttribute('id');frames.at(-1).after(frame);frames.push(frame);}
  frames.forEach((f,i)=>{f.classList.add('catch-tile');f.style.setProperty('--slot',i);});
  const stages=[],train=coach(false);train.scale.setScalar(.66);train.rotation.y=Math.PI/2;train.position.set(0,0,-2.6);scene.add(train);train.visible=false;
+ const wall=thinIce();
+ wall.scale.set(13,7,1);wall.position.z=-2.8;wall.visible=false;scene.add(wall);
+ const shards=new T.InstancedMesh(new T.OctahedronGeometry(.28),mat(0xaffaff,.2,.24,.6),36);
+ const chip=new T.Object3D();
+ shards.visible=false;shards.frustumCulled=false;scene.add(shards);
  const labels={porch:'LIGHTS ON!',catch:'CAUGHT IT!',kids:'UNWRAPPED!',truck:'SPECIAL DELIVERY!',chorus:'HIP HIP HOORAY!'};
  let opened=0,lastTime=0;
  function reset(){for(const {stage} of stages)scene.remove(stage);stages.length=0;frames.forEach(f=>f.hidden=true);}
@@ -118,13 +136,14 @@ export function reactionView(renderer,templates,world){
    const showGifts=!dismissHazard&&stages.length>0&&t-(stages.at(-1).subject.receivedAt??opened)<2.85;
    const count=!playing?0:rain?1:showGifts?stages.length:0;
    if(dismissHazard&&stages.length&&stages.every(e=>e.subject.received))reset();
-   frames.forEach((f,i)=>{f.hidden=i>=count;f.classList.toggle('gift-tile',!rain);});
+   frames.forEach((f,i)=>{f.hidden=i>=count;f.dataset.views=count;f.dataset.view=i;f.classList.toggle('gift-tile',!rain);});
    if(!count)return;
    plaza.root.visible=rain;incoming.visible=false;
    const size=renderer.getSize(new T.Vector2()),shadows=renderer.shadowMap.enabled;
    renderer.shadowMap.enabled=false;renderer.setScissorTest(true);
    for(let i=0;i<count;i++){
      const frame=frames[i],entry=stages[i];
+     wall.visible=shards.visible=false;
      if(rain){frame.querySelector('span').textContent='WHOVILLE PLAZA';frame.querySelector('b').textContent='CASH SCRAMBLE!';plaza.update(waves,t);camera.position.set(3.2,4.8,12);camera.lookAt(0,1.65,0);}
      else{
        const {stage,subject}=entry,kind=subject.landing||'catch',traveler=subject.type==='traveler';
@@ -135,9 +154,27 @@ export function reactionView(renderer,templates,world){
        frame.querySelector('span').textContent=(i+1)+' / '+count+' · '+(traveler?'EXPRESS':kind.toUpperCase());
        frame.querySelector('b').textContent=subject.received?(traveler?'DELIVERED!':labels[kind]):'INCOMING!';
        camera.position.set(2,3,kind==='porch'?12:10);camera.lookAt(0,1.65,.4);
+       if(subject.tunnelCatch){
+         const age=Math.max(0,t-(subject.receivedAt??t)-.39);
+         wall.visible=!subject.broken;
+         shards.visible=subject.broken&&age<1.2;
+         camera.position.set(5,3.2,6);camera.lookAt(0,1.35,-1);
+         frame.querySelector('span').textContent='ICE PASS';
+         frame.querySelector('b').textContent=subject.broken?'GLASS BREAK!':subject.received?'CAUGHT IT!':'SPECIAL DELIVERY';
+         if(shards.visible){
+           for(let k=0;k<shards.count;k++){
+             const a=k*2.4;
+             chip.position.set(Math.cos(a)*(1+age*7),Math.max(.04,1.4+age*(5+4*Math.sin(a))-7*age*age),-2.8+age*(k%6-2));
+             chip.rotation.set(a+age*7,a,age*8);
+             chip.scale.set(.65,1.5,.25).multiplyScalar(1-age/1.2);
+             chip.updateMatrix();shards.setMatrixAt(k,chip.matrix);
+           }
+           shards.instanceMatrix.needsUpdate=true;
+         }
+       }
      }
      const r=frame.getBoundingClientRect(),w=r.width*size.x/innerWidth,h=r.height*size.y/innerHeight;
-     camera.aspect=w/h;camera.updateProjectionMatrix();
+     camera.aspect=w/h;camera.zoom=Math.min(1,camera.aspect*1.16);camera.updateProjectionMatrix();
      const x=r.left*size.x/innerWidth,y=(innerHeight-r.bottom)*size.y/innerHeight;
      renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.clearDepth();renderer.render(scene,camera);
      if(entry)entry.stage.visible=false;train.visible=false;

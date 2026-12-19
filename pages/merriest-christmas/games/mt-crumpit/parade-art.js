@@ -118,7 +118,8 @@ export function paradeScene(scene){
  if(!i)for(let k=0;k<9;k++){const u=(s.time*.66+k/9)%1;dummy.position.set(a.x+u*3,height(a.d)+railDeck(a,center)+7.7+u*9,-a.d+u*7);dummy.scale.setScalar(.48+u*1.3);dummy.updateMatrix();smoke.setMatrixAt(k,dummy.matrix);}});
  smoke.instanceMatrix.needsUpdate=true;
  const targets=p.travelers||[];
- riders.forEach((r,i)=>{const o=targets[i];r.visible=engineOn&&!!o&&o.d>d-25;if(!r.visible)return;r.position.set(center(o.d)+o.x,height(o.d)+o.y+.43,-o.d);
+ riders.forEach((r,i)=>{const o=targets[i];r.visible=engineOn&&!!o&&!o.done&&o.d>d-25;if(!r.visible)return;r.position.set(center(o.d)+o.x,height(o.d)+o.y+.43,-o.d);
+ r.rotation.y=o.spin?s.time*26:0;
  r.rotation.z=o.bumpAt!=null?(o.seat?1:-1)*Math.min(1.45,(s.time-o.bumpAt)*5):o.fall?Math.sin(Math.min(1,(s.time-o.fall.time)/.98)*Math.PI*2):Math.sin(s.time*5+i)*.15;
  r.position.y+=o.received?Math.abs(Math.sin(s.time*7))*.5:0;});
  const emplacements=p.guns||[];

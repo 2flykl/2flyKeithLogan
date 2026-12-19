@@ -14,7 +14,7 @@ export const capacity=3;
 const volleys=[[215,322],[1680,1795],[2340,2425],[3680,3800]];
 export const inVolley=d=>volleys.some(([a,b])=>d>=a&&d<b);
 function cargoFree(s){
- return s.mission.parade.glide||s.mission.rainJump||inEncounter(s.d)||inIce(s.d+6)||inIce(s.d)||inSpiral(s.d+6)||inSpiral(s.d)||inVolley(s.d+4)||inVolley(s.d);
+ return (s.mission.story&&s.d>=4100)||s.mission.parade.glide||s.mission.rainJump||inEncounter(s.d)||inIce(s.d+6)||inIce(s.d)||inSpiral(s.d+6)||inSpiral(s.d)||inVolley(s.d+4)||inVolley(s.d);
 }
 export function unloadGifts(s){
  const m=s.mission;
@@ -55,14 +55,24 @@ export function missionItems(base){
     const neighbors=items.filter(o=>o.type==='recipient'&&o.d>parcel.d+14&&o.d<parcel.d+112&&!inVolley(o.d));
     for(let i=neighbors.length;i<parcel.size;i++)add('recipient',parcel.d+19+i*5,(i%2?1:-1)*(10+i),{landing:['kids','catch','porch'][i]});
   }
+  // Leave the final approach to the launch ramp clear.
+  for(const [i,d] of [2565,2620,2680,2740,2795].entries()){
+    const lane=[0,-3,2,0,-2][i];
+    add('rider',d,lane,{lane,entry:d-42,style:i%3,shortFuse:true});
+    add('snowman',d+10,lane,{giantSnow:i%2===0});
+    add('snowman',d+21,lane+5,{giantSnow:i%2===1});
+    add('snowman',d+24,lane-5);
+  }
   encounterItems(add);paradeItems(add);
   for(const [d,x] of [[541,0],[613,-2],[683,2]])add('snowman',d,x);
   for(let d=spiral.start+12;d<spiral.end-8;d+=13)add('cash',d,spiralOffset(d)+1.4*Math.sin(d*.12),{y:.35});
   for(const section of [icePass,spiral]){
-    for(let d=section.start+34,i=0;d<section.end-10;d+=45,i++)
-      add('icicle',d,spiralOffset(d)+[1.8,-2.2,.4][i%3],{y:section===icePass?8.4:5.8,ceiling:section===icePass?8.4:5.8});
+    for(let d=section.start+34,i=0;d<section.end-10;d+=19,i++)
+      add('icicle',d,spiralOffset(d)+[-3.2,1.4,3.1,-1.8,.3][i%5],{y:section===icePass?8.4:5.8,ceiling:section===icePass?8.4:5.8});
   }
-  for(const d of icePass.walls)add('pane',d,0);
+  for(const d of icePass.walls)add('pane',d,0,{exitGlass:d===icePass.walls.at(-1)});
+  add('parcel',666,0,{size:1,tunnelGift:true,available:false});
+  add('recipient',721,1.4,{landing:'catch',tunnelCatch:true});
   for(let d=spiral.start+32,n=0;d<spiral.end-7;d+=17,n++)add(n%3===0?'pane':'snowman',d,spiralOffset(d)+(n%3===0?0:Math.sin(n)*2),{arcade:true});
   for(const ramp of items.filter(o=>o.type==='ramp')){
     ramp.moneyRamp=true;
@@ -97,24 +107,28 @@ function eligible(s,items){
  const m=s.mission;
  if(m.rainJump||inVolley(s.d)||inSpiral(s.d))return [];
  if(inEncounter(s.d))return m.boss.airborne?items.filter(o=>o.type==='eye'&&!o.done&&!o.reserved):[];
- if(inIce(s.d))return m.story?[]:items.filter(o=>o.type==='pane'&&!o.arcade&&!o.done&&!o.reserved&&o.d>s.d&&o.d<s.d+85).slice(0,1);
+ if(inIce(s.d)&&m.story){
+   if(!s.inventory||s.d>689)return [];
+   return items.filter(o=>o.tunnelCatch&&!o.received&&!o.reserved);
+ }
+ if(inIce(s.d))return items.filter(o=>o.type==='pane'&&!o.arcade&&!o.done&&!o.reserved&&o.d>s.d&&o.d<s.d+85).slice(0,1);
  if(s.d>=3020&&s.d<3540){
  const special=items.filter(o=>!o.done&&!o.reserved&&!o.received&&o.d>s.d+3&&o.d<s.d+133&&(o.type==='ridgeGun'||(s.inventory&&o.type==='traveler'&&o.boarding)));
  if(special.length)return special.concat(items.filter(o=>o.type==='recipient'&&!o.received&&!o.reserved&&o.d>s.d+9&&o.d<s.d+130));
  }
  if(!s.inventory)return [];
- return items.filter(o=>o.type==='recipient'&&!o.received&&!o.reserved&&o.d>s.d+12&&o.d<s.d+135);
+ return items.filter(o=>o.type==='recipient'&&!o.tunnelCatch&&!o.received&&!o.reserved&&o.d>s.d+12&&o.d<s.d+135);
 }
 export function timedAction(s,input,items,realDt){
   const m=s.mission;let edge=input.actionEdge||(input.action&&!m.pressed);
   m.pressed=!!input.action;m.lock=Math.max(0,m.lock-realDt);m.reaction=Math.max(0,m.reaction-realDt);
   if(m.rainJump){
-    if(edge&&s.cash){s.cash--;m.rainTaps++;if(m.shower>=0)m.showers[m.shower]++;s.rainCount++;s.rainUntil=s.time+3.5;s.score+=200;s.events.push({type:'rain'});}
+    if(edge&&s.cash){s.cash--;m.rainTaps++;if(m.parade.glide)m.bonusDrops=(m.bonusDrops||0)+1;else if(m.shower>=0)m.showers[m.shower]++;s.rainCount++;s.rainUntil=s.time+3.5;s.score+=200;s.events.push({type:'rain'});}
     return false;
   }
   if(m.parade.glide){m.aim=null;return false;}
-  if(m.story && inIce(s.d))return !!input.action;
-  if(inIce(s.d)){
+  if(m.story && inIce(s.d) && !s.inventory && !m.aim)return !!input.action;
+  if(!m.story&&inIce(s.d)){
     const held=m.iceHold||0;
     m.iceHold=input.action?held+realDt:0;
     edge=!input.action&&held>0&&held<.16;
@@ -142,7 +156,7 @@ export function timedAction(s,input,items,realDt){
   m.watch=target;m.reaction=bundle?1.65:.65;
   group.forEach((o,i)=>{
     o.reserved=true;
-    s.deliveries.push({target:o,fromD:s.d,fromX:s.x+(bundle?.49:0),fromY:s.y+(bundle?3+(group.length-i-1)*.5:2),age:-i*.19,duration:bundle?.72:.55});
+    s.deliveries.push({target:o,fromD:s.d,fromX:s.x+(bundle?.49:0),fromY:s.y+(bundle?3+(group.length-i-1)*.5:2),age:-i*.19,duration:o.tunnelCatch?.48:bundle?.72:.55});
   });
   s.events.push({type:'deliveryThrow',item:target,group});return false;
 }
@@ -153,22 +167,32 @@ export function impact(s,target){
     if(target.type==='eye'){s.mission.boss.eyes++;if(s.mission.boss.eyes===1)s.mission.boss.holdD=Math.min(s.d,giant.face-4);}else s.mission.hits++;
     s.events.push({type:target.type==='eye'?'eyeBreak':'paneBreak',item:target});return;
   }
+  if(target.tunnelCatch)s.mission.catcher=target;
   target.received=true;target.receivedAt=s.time;target.reserved=false;target.celebrateUntil=s.time+3;
   s.mission.reaction=Math.max(s.mission.reaction,1.45);s.delivered++;if(s.d>=3438)s.finaleGifts=(s.finaleGifts||0)+1;s.score+=500;s.events.push({type:target.type==='traveler'?'railDelivery':'delivered',item:target});
   if(!s.inventory&&!s.deliveries.some(f=>!f.done))s.mission.phase='collect';
 }
 export function advanceMission(s,items,prev){
   const m=s.mission;
-  const clear=cargoFree(s);
+  const tunnelWindow=m.story && s.d>=588 && s.d<690;
+  const clear=cargoFree(s)&&!tunnelWindow;
+  if(m.catcher && !m.catcher.broken && s.time-m.catcher.receivedAt>=.39){
+    const glass=items.find(o=>o.exitGlass);
+    m.catcher.broken=true;
+    if(glass && !glass.done){
+      impact(s,glass);
+      s.events.push({type:'catchBreak',item:m.catcher});
+    }
+  }
   if(clear)unloadGifts(s);
   let parcel=m.drop;
   if(parcel&&(s.inventory||parcel.d<prev-2)){parcel.available=false;m.drop=null;}
   if(!clear&&!m.drop&&!s.inventory){
-    parcel=items.find(o=>o.type==='parcel'&&!o.done&&o.d>=s.d+16&&o.d<=s.d+82);
+    parcel=items.find(o=>o.type==='parcel'&&Boolean(o.tunnelGift)===Boolean(tunnelWindow)&&!o.done&&o.d>=s.d+16&&o.d<=s.d+82);
     if(parcel){parcel.available=true;m.drop=parcel;}
   }
   parcel=m.drop;
-  if(parcel&&parcel.d>=prev-2&&parcel.d<=s.d+2&&Math.abs(parcel.x-s.x)<=3&&s.y<=3){
+  if(parcel&&parcel.d>=prev-2&&parcel.d<=s.d+2&&Math.abs(parcel.x-s.x)<=4.45&&s.y<=3.7){
     parcel.done=true;parcel.available=false;m.drop=null;s.inventory=parcel.size;s.gifts+=parcel.size;
     s.events.push({type:'missionPickup',item:parcel});m.phase='deliver';
   }
@@ -189,7 +213,12 @@ export function hazardSoon(s,gaps=[]){
 }
 export function telegraph(s,gaps=[],controller=false){
  const d=s.d,m=s.mission,fire=controller?'A / ×':'SPACE',boost=controller?'RT / R2':'↑';
- if(m?.story)return null;
+ if(m?.story){
+   if(d>4100)return {tone:'ice',eyebrow:'CHRISTMAS SQUARE',text:'STEER INTO THE TREE!'};
+   if(d>2520&&d<2595)return {tone:'combat',eyebrow:'SPINOUT',text:'RAM A RIDER TO CLEAR THE ROAD'};
+   if(d>2820&&d<2875)return {tone:'boss',eyebrow:'SUPER RAMP',text:'CENTER UP FOR THE GIANT'};
+   return null;
+ }
  if(!m||m.aim||m.parade.glide||m.parade.skid||m.rainJump)return null;
  const gap=gaps.find(g=>d>=g.start-95&&d<g.start-2);
  if(gap)return {tone:'warn',eyebrow:`GAP IN ${Math.max(1,Math.ceil(gap.start-d))} M`,text:`LINE UP A RAMP · HOLD ${boost} TO BOOST`};
@@ -206,6 +235,10 @@ export function objective(s,gaps=[],controller=false){
  const {mission:m,d}=s,fire=controller?'A / ×':'Space',boost=controller?'RT / R2':'↑';
  const card=(title,hint,count=0,total=0)=>[title,count,total,hint];
  if(m.story){
+   if(m.drop?.tunnelGift)return card('Tunnel delivery','Grab the gold gift to break the glass');
+   if(m.aim?.tunnelCatch)return card('Throw to the catcher',fire+' on gold or green');
+   if(m.catcher&&inIce(d))return card('Special delivery',m.catcher.broken?'Glass shattered!':'Watch the catch!');
+   if(d>=4100)return card('Hit the Christmas tree','Steer to the center!');
    if(m.rainJump)return card('Make it rain',s.cash?'Tap '+fire+' to shower the crowd':'Look for the landing');
    if(m.parade.glide)return card('North Star Express','Follow the train into the valley');
    if(m.aim)return card(m.aim.type==='eye'?'Break the lens':'Send the bundle',fire+' on gold or green');

@@ -1,3 +1,5 @@
+import {advanceChase} from './chase.js';
+import {launchSpinner,flySpinner} from './spinout.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const valleyStart=3010, junction=3148, valleyEnd=3310;
 export function valleyBend(d){
@@ -42,9 +44,10 @@ export function updateParade(s,input,dt,items,height,center){
   s.d=skid.d+(q-skid.d)*blend;s.x=skid.x+(destX-skid.x)*blend;
   s.y=skid.y+(wy-skid.y)*blend+4*Math.sin(Math.PI*blend)-height(s.d);s.vy=0;
   if(t>=.62&&!skid.contact){skid.contact=true;s.events.push({type:'armorSkid'});}
-  if(t>=1.1){p.skid=null;s.vy=20;s.speed=50;s.vx=skid.side*14;s.mission.rainJump=!s.mission.story;s.mission.rainTaps=0;
-   s.cash+=3;s.mission.phase='collect';s.events.push({type:'valleyLaunch'});}
+  if(t>=1.1){p.skid=null;p.launchTime=s.time;s.vy=20;s.speed=50;s.vx=skid.side*14;s.mission.rainJump=true;s.mission.rainTaps=0;
+   s.cash=Math.max(5,s.cash+3);s.mission.phase='collect';s.events.push({type:'valleyLaunch'});}
  }
+ advanceChase(s,dt);
  if(p.trainTime!==null){
   if(p.track===undefined)p.track=-79;
   const engine=railPose(p.track,center),lead=engine.d-s.d;
@@ -58,12 +61,14 @@ export function updateParade(s,input,dt,items,height,center){
     if(parcel){parcel.d=s.d+24;parcel.x=clamp(s.x,-14,14);}
   }
   for(const o of p.travelers){
+   if(o.done)continue;
+   if(o.spin){flySpinner(s,o,items,dt);continue;}
    const pose=railPose(p.track-o.car*13,center),eject=o.car===1&&p.track>27+o.seat*7;
    if(eject&&!o.fall)o.fall={time:s.time,d:pose.d,x:pose.x-center(pose.d)};
    if(o.fall){const age=s.time-o.fall.time,t=Math.min(1,age/.98);
     o.d=o.fall.d+9*t;o.x=o.fall.x*(1-t)+(o.seat?5:-5)*t;o.y=(3+railDeck(pose,center))*(1-t)+4*Math.sin(Math.PI*t);
     if(o.bumpAt!=null){const elapsed=s.time-o.bumpAt;o.x+=(o.seat?1:-1)*4*(1-Math.exp(-elapsed*3));o.y+=Math.max(0,3*elapsed-5*elapsed*elapsed);}
-    if(o.bumpAt==null&&t===1&&Math.abs(s.d-o.d)<1.7&&Math.abs(s.x-o.x)<1.3&&s.y<2&&s.invincible<=0){o.bumpAt=s.time;s.speed*=.8;s.invincible=1;s.events.push({type:'runnerBump',item:o});}
+    if(o.bumpAt==null&&t===1&&Math.abs(s.d-o.d)<1.7&&Math.abs(s.x-o.x)<1.3&&s.y<2&&s.invincible<=0){if(!o.reserved){launchSpinner(s,o);o.boarding=false;continue;}}
    }else{o.d=pose.d;o.x=pose.x-center(o.d)+(o.seat?1.15:-1.15);o.y=2.85+railDeck(pose,center);}
    o.boarding=p.track>-36;
   }

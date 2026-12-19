@@ -1,3 +1,5 @@
+import {inFlight} from './chase.js';
+import {launchSpinner,flySpinner,accelerateSpinner} from './spinout.js';
 import {launchShower,spirit} from './spirit.js';
 import {valleyBend,updateParade} from './parade.js';
 import {updateEncounter,inEncounter} from './clockwork.js';
@@ -36,7 +38,8 @@ export function step(s,input,dt,items){s.events=[];if(s.finished)return;const pr
  const deliveryCruise=m&&(s.inventory>0||m.reaction>0)&&!inEncounter(s.d)&&!inIce(s.d)&&!inSpiral(s.d);
  const slopePull=Math.max(0,grade(s.d))*(m?19:20);
  const carveDrag=s.y===0?Math.min(2.2,Math.abs(s.vx)*.1):0;
- const target=m?.story&&GAPS.some(g=>s.d>g.start-15&&s.d<g.end)?57:m&&inIce(s.d)?30:input.brake?11:boosted?(m?67:68):(deliveryCruise?32:m?41:44)+slopePull-carveDrag;
+ // Keep the train landing inside the parcel window, even at full thrust.
+ const target=m&&inFlight(s)?(input.brake?43:boosted?50:47):m?.story&&GAPS.some(g=>s.d>g.start-15&&s.d<g.end)?57:m&&inIce(s.d)?30:input.brake?11:boosted?(m?67:68):(deliveryCruise?32:m?41:44)+slopePull-carveDrag;
  s.speed+=(target-s.speed)*Math.min(1,dt*(input.brake?4.2:boosted?2.4:1.8));
  const steer=Math.max(-1,Math.min(1,(input.steer||0)+(input.right?1:0)-(input.left?1:0)));
  const lateralMax=input.brake?8.5:s.y>0?11.5:14.8;
@@ -48,6 +51,11 @@ export function step(s,input,dt,items){s.events=[];if(s.finished)return;const pr
  s.landSquash=Math.max(0,(s.landSquash||0)-dt*3.4);
  s.x+=s.vx*dt;
  if(Math.abs(s.x)>CONFIG.halfWidth){s.x=Math.sign(s.x)*CONFIG.halfWidth;s.vx*=-.2;s.speed*=1-dt*.6}
+ if(m?.story&&s.d>4120){
+   // Assist the last carve into the trunk, with full manual control until the square.
+   const pull=Math.min(1,(s.d-4120)/60);
+   s.x*=Math.exp(-dt*pull*7);
+ }
  let prev=s.d;s.d+=s.speed*dt;if(s.mission)advanceMission(s,items,prev);s.score+=(s.d-prev)*.5;
  if(m){updateEncounter(s,dt,items,height,center);updateParade(s,input,dt,items,height,center);}
  if(input.jump&&!s.jumpHeld&&s.y<=0){s.y=.05;s.vy=10-s.speed*grade(s.d);s.events.push({type:'jump'})}s.jumpHeld=!!input.jump;
@@ -88,21 +96,15 @@ export function step(s,input,dt,items){s.events=[];if(s.finished)return;const pr
    m.riders??=items.filter(o=>o.type==='rider');
    for(const o of m.riders){
      if(o.done||s.d<o.entry-10)continue;
-     if(o.hitAt!=null){
-       const age=s.time-o.hitAt;
-       o.d+=s.speed*.74*Math.exp(-age*.9)*dt;
-       o.x+=(o.lane<0?-1:1)*3*dt;
-       if(age>1.35)o.done=true;
-       continue;
-     }
+     if(o.spin){flySpinner(s,o,items,dt);continue;}
      o.d-=9*dt;o.x=o.lane+1.15*Math.sin(s.time*2.1+o.id);
      if(o.d<s.d-4){o.done=true;continue;}
      if(!o.fired&&o.d-s.d<48&&o.d>s.d+20){
        o.fired=true;s.snowballs.push({d:o.d,x:o.x,vx:0,life:1.6,rider:true});
        s.events.push({type:'enemyShot',item:o});
      }
-     if(Math.abs(o.d-s.d)<2&&Math.abs(o.x-s.x)<1.5&&s.y<2&&!o.bumped){
-       o.bumped=true;s.speed*=.82;
+     if(Math.abs(o.d-s.d)<3.5&&Math.abs(o.x-s.x)<2.65&&s.y<3&&!o.bumped){
+       launchSpinner(s,o,o.shortFuse);
      }
    }
  }
@@ -111,7 +113,7 @@ export function step(s,input,dt,items){s.events=[];if(s.finished)return;const pr
  for(const p of s.snowballs){p.d-=32*dt;p.x+=p.vx*dt;p.life-=dt;if(Math.abs(p.d-s.d)<3&&Math.abs(p.x-s.x)<1.4&&s.y<1.7&&s.invincible<=0){if(p.rider)s.speed*=.82;else s.health--;s.invincible=1.2;p.life=0;s.events.push({type:'snowballHit'});}}
  s.snowballs=s.snowballs.filter(p=>p.life>0&&p.d>s.d-5);
  s.shotCooldown=Math.max(0,s.shotCooldown-dt);
- if((rapid||input.fire)&&s.shotCooldown<=0){s.shotCooldown=.085;s.shots++;const speed=s.speed+160,wy=height(s.d+2)+s.y+1.15,wx=center(s.d)+s.x;const rider=m?.riders?.find(o=>!o.done&&o.hitAt==null&&s.d>=o.entry-8&&o.d>s.d+4&&o.d<s.d+48&&Math.abs(s.x-o.x)<5);const crew=m?.crews?.find(o=>!o.done&&o.d>s.d+4&&o.d<s.d+55&&Math.abs(o.x-s.x)<6);const aim=rider||crew||items.find(o=>!o.done&&['pane','snowman','ice','barrier','cracker','turret','fallenTree'].includes(o.type)&&(o.type!=='fallenTree'||o.landed)&&o.d>s.d+5&&o.d<s.d+95&&(o.type==='pane'||Math.abs(o.x-s.x)<(o.arcade?10:4)));const muzzleD=s.d+2;
+ if((rapid||input.fire)&&s.shotCooldown<=0){s.shotCooldown=.085;s.shots++;const speed=s.speed+160,wy=height(s.d+2)+s.y+1.15,wx=center(s.d)+s.x;const rider=m?.riders?.find(o=>!o.done&&!o.spin&&s.d>=o.entry-8&&o.d>s.d+4&&o.d<s.d+48&&Math.abs(s.x-o.x)<5);const crew=m?.crews?.find(o=>!o.done&&o.d>s.d+4&&o.d<s.d+55&&Math.abs(o.x-s.x)<6);const aim=rider||crew||items.find(o=>!o.done&&!(o.exitGlass&&m?.story&&s.d<669)&&['pane','snowman','ice','barrier','cracker','turret','fallenTree'].includes(o.type)&&(o.type!=='fallenTree'||o.landed)&&o.d>s.d+5&&o.d<s.d+95&&(o.type==='pane'||Math.abs(o.x-s.x)<(o.arcade?10:4)));const muzzleD=s.d+2;
  const flight=aim?Math.max(.015,(aim.d-muzzleD)/(speed+(rider?9:0))):.38;
  const aimD=muzzleD+flight*speed;
  const vx=aim?(center(aimD)+aim.x-wx)/flight:0;
@@ -120,13 +122,25 @@ export function step(s,input,dt,items){s.events=[];if(s.finished)return;const pr
  const clearance=s.y+1.15;
  const vy=(aim?(1.25-clearance)/flight:0)+3*flight;
  s.projectiles.push({d:muzzleD,x:s.x,y:clearance,wx,wy,vx,vy,speed,life:.9});s.events.push({type:'shot'});}
- for(const shot of s.projectiles){const a=[shot.wx,shot.wy,shot.d];shot.d+=shot.speed*dt;shot.wx+=shot.vx*dt;shot.y+=shot.vy*dt-3*dt*dt;shot.vy-=6*dt;shot.wy=height(shot.d)+shot.y;shot.x=shot.wx-center(shot.d);if(shot.y<0){shot.life=0;continue;}shot.life-=dt;let nearest=null,hitT=Infinity;for(const o of items){if(o.done||o.hitAt!=null||(o.type==='rider'&&s.d<o.entry-10)||!['cannonCrew','rider','pane','snowman','ice','barrier','cracker','turret','fallenTree'].includes(o.type)||o.d<a[2]-5||o.d>shot.d+5||(o.type==='fallenTree'&&!o.landed))continue;const t=segmentBox(a,[shot.wx,shot.wy,shot.d],[center(o.d)+o.x,height(o.d)+1.3,o.d],[o.type==='pane'?(o.arcade?6:10):o.type==='fallenTree'?4.5:1.5,1.6,1.5]);if(t!==null&&t<hitT){nearest=o;hitT=t;}}if(nearest){const o=nearest;if(o.type==='cannonCrew'){o.hp--;if(o.hp>0)s.events.push({type:'crewTagged',item:o});if(o.hp===0){o.done=true;s.score+=360;s.smashes++;s.events.push({type:'crewBreak',item:o});}}else if(o.type==='rider'){o.hitAt=s.time;s.score+=240;s.combo++;s.comboTimer=4;s.events.push({type:'riderHit',item:o});}else if(o.type==='pane'){o.done=true;s.smashes++;s.score+=250;if(o.arcade)m.bankCount++;else m.hits++;s.events.push({type:'paneBreak',item:o});}else if(o.type==='barrier'||o.type==='fallenTree'){o.done=true;s.smashes++;s.score+=150;s.events.push({type:'ice',item:o});}else {reward(o);if(o.arcade&&m)m.bankCount++;}shot.life=0;}}
+ for(const shot of s.projectiles){const a=[shot.wx,shot.wy,shot.d];shot.d+=shot.speed*dt;shot.wx+=shot.vx*dt;shot.y+=shot.vy*dt-3*dt*dt;shot.vy-=6*dt;shot.wy=height(shot.d)+shot.y;shot.x=shot.wx-center(shot.d);if(shot.y<0){shot.life=0;continue;}shot.life-=dt;let nearest=null,hitT=Infinity;for(const o of items){if((o.exitGlass&&m?.story&&(s.d<669||s.inventory||m.catcher||s.deliveries.some(f=>f.target.tunnelCatch)))||o.done||o.spin||(o.type==='rider'&&s.d<o.entry-10)||!['cannonCrew','rider','pane','snowman','ice','barrier','cracker','turret','fallenTree'].includes(o.type)||o.d<a[2]-5||o.d>shot.d+5||(o.type==='fallenTree'&&!o.landed))continue;const t=segmentBox(a,[shot.wx,shot.wy,shot.d],[center(o.d)+o.x,height(o.d)+1.3,o.d],[o.type==='pane'?(o.arcade?6:10):o.type==='fallenTree'?4.5:1.5,1.6,1.5]);if(t!==null&&t<hitT){nearest=o;hitT=t;}}
+ if(m && inEncounter(s.d)){
+   for(const runner of m.boss.runners){
+     if(!runner.spinner||runner.fallen||runner.spin||runner.done)continue;
+     const t=segmentBox(a,[shot.wx,shot.wy,shot.d],
+       [center(runner.d)+runner.x,height(runner.d)+1.2,runner.d],[1,1.4,1]);
+     if(t!==null&&t<hitT){nearest=runner;hitT=t;}
+   }
+ }
+ if(nearest){const o=nearest;if(o.type==='cannonCrew'){o.hp--;if(o.hp>0)s.events.push({type:'crewTagged',item:o});if(o.hp===0){o.done=true;s.score+=360;s.smashes++;s.events.push({type:'crewBreak',item:o});}}else if(o.type==='rider'||o.spinner){
+   if(o.spinRate==null){s.score+=240;s.combo++;s.comboTimer=4;}
+   accelerateSpinner(s,o);
+ }else if(o.type==='pane'){o.done=true;s.smashes++;s.score+=250;if(o.arcade)m.bankCount++;else m.hits++;s.events.push({type:'paneBreak',item:o});}else if(o.type==='barrier'||o.type==='fallenTree'){o.done=true;s.smashes++;s.score+=150;s.events.push({type:'ice',item:o});}else {reward(o);if(o.arcade&&m)m.bankCount++;}shot.life=0;}}
  s.projectiles=s.projectiles.filter(p=>p.life>0);
  s.gapRecovery=Math.max(0,s.gapRecovery-dt);const gap=GAPS.find(g=>s.d>g.start&&s.d<g.end);
  if(gap&&s.y<.35&&s.gapRecovery<=0){s.health--;s.combo=0;s.speed=38;s.d=gap.end+8;prev=s.d;s.y=2;s.vy=0;s.invincible=2;s.gapRecovery=3;s.events.push({type:'gapMiss'});}
  if(input.blast&&!s.blastHeld&&s.blast<=0){const gun=items.find(o=>o.type==='ridgeGun'&&!o.done&&o.d>s.d-8&&o.d<s.d+140);
  if(gun){gun.done=true;s.score+=400;s.events.push({type:'ridgeBreak',item:gun});}s.blast=gun?2.5:9;s.events.push({type:'blast'});for(const o of items)if(!o.done&&o.d>s.d-3&&o.d<s.d+25&&Math.abs(o.x-s.x)<9&&['snowman','ice','cracker','turret','fallenTree'].includes(o.type)&& (o.type!=='fallenTree'||o.landed))reward(o)}s.blastHeld=!!input.blast;
- for(const o of items){if(o.done||o.type==='recipient'||o.d<prev-3||o.d>s.d+3)continue;const ox=o.type==='citizen'?o.x+Math.sin(s.time*1.4+o.phase)*2.5:o.x;const dx=Math.abs(ox-s.x);const sweptX=previousX+(s.x-previousX)*Math.max(0,Math.min(1,(o.d-prev)/Math.max(.001,s.d-prev)));const hit=Math.abs(ox-sweptX)<(o.type==='cash'?2.7:o.type==='ramp'?3.1:o.type==='booth'?2.5:o.type==='barrier'?2:o.type==='fallenTree'?4.4:1.65);
+ for(const o of items){if(o.done||o.type==='recipient'||o.d<prev-3||o.d>s.d+3)continue;const ox=o.type==='citizen'?o.x+Math.sin(s.time*1.4+o.phase)*2.5:o.x;const dx=Math.abs(ox-s.x);const sweptX=previousX+(s.x-previousX)*Math.max(0,Math.min(1,(o.d-prev)/Math.max(.001,s.d-prev)));const hit=Math.abs(ox-sweptX)<(o.type==='cash'?2.7:o.type==='ramp'?3.1:o.type==='booth'?2.5:o.type==='barrier'?2:o.type==='fallenTree'?4.4:o.giantSnow?3.3:1.65);
  if(o.type==='fallenTree'&&!o.landed)continue;
  if(o.type==='pane'&&!o.reserved&&s.d>=o.d-2){if(o.arcade||m?.story){o.done=true;m.bankCount++;s.smashes++;s.speed*=.94;s.events.push({type:'paneBreak',item:o});}else{s.d=o.d-42;s.speed=27;s.y=0;s.vy=0;s.projectiles=[];s.events.push({type:'paneRetry',item:o});}break;}
  if(m?.story&&o.gap&&o.type==='ramp'){
@@ -154,6 +168,7 @@ export function step(s,input,dt,items){s.events=[];if(s.finished)return;const pr
      s.boost=100;s.invincible=5;s.events.push({type:'restored'});
    }
  }
+ if(m?.story&&s.d>=CONFIG.length&&s.health>0)s.events.push({type:"treeFinale"});
  if(s.d>=CONFIG.length||s.health<=0){s.finished=true;s.won=s.health>0&&(m?.story?s.spirit>=100:s.delivered>=(s.mission?deliveryGoal:CONFIG.goal));s.events.push({type:'finish'});}
 }
 

@@ -1,3 +1,4 @@
+import {spinAngle} from './spinout.js';
 import * as T from './vendor/three.module.min.js';
 import {giant} from './clockwork.js';
 import {center,height} from './physics.js';
@@ -73,10 +74,18 @@ export function clockworkScene(scene){
   });people.push({root:p,joints:p.children.slice(1),parts});
  } const shotMat=new T.MeshStandardMaterial({color:0xf4fbff,emissive:0xff748c,emissiveIntensity:.65,roughness:.3});
  const shots=new T.InstancedMesh(new T.IcosahedronGeometry(.74,1),shotMat,64),dummy=new T.Object3D();shots.frustumCulled=false;scene.add(shots);
- return (s,items,d)=>{const b=s.mission.boss;root.rotation.x=-b.tilt;root.visible=d>giant.approach-180&&d<giant.end+20;
+ return (s,items,d)=>{const b=s.mission.boss;
+ const p=s.mission.parade;
+ const elapsed=p.launchTime==null?0:s.time-p.launchTime;
+ const fall=Math.min(1,elapsed/.72);
+ root.rotation.x=-T.MathUtils.lerp(b.tilt,1.99,fall**3);
+ root.position.y=height(giant.face)-Math.min(25,Math.max(0,elapsed-.72)*29);
+ root.visible=d>giant.approach-180 && (p.launchTime==null?d<giant.end+20:elapsed<1.75);
  if(root.visible)for(let i=0;i<2;i++){const e=eyes[i],broken=!!items.find(o=>o.type==='eye'&&o.side===(i?1:-1))?.done;e.visible=!broken;e.rotation.z=s.time*(i?2.4:-2.4);const pulse=b.eyes===1&&!broken?1+.14*Math.sin(s.time*14):1;e.scale.setScalar(pulse);damagedSockets[i].visible=broken;if(broken){damagedSockets[i].rotation.z=s.time*9*(i?1:-1);damagedSockets[i].scale.setScalar(.85+.3*Math.sin(s.time*26+i));}}
- for(const batch of batches.values())batch.count=0;people.forEach(({root:p,joints,parts},i)=>{const r=b.runners[i];p.visible=!!r&&r.d>d-8&&r.d<d+170&&root.visible;if(!p.visible)return;
+ for(const batch of batches.values())batch.count=0;people.forEach(({root:p,joints,parts},i)=>{const r=b.runners[i];p.visible=!!r&&!r.done&&r.d>d-8&&r.d<d+170&&root.visible;if(!p.visible)return;
  const stride=Math.sin(s.time*9+r.phase);p.position.set(center(r.d)+r.x,height(r.d)+(r.fallen?.35+Math.max(0,2.9*r.fallen-5*r.fallen*r.fallen):Math.abs(stride)*.13),-r.d);
+ if(r.spin)p.position.y=height(r.d)+r.y;
+ p.rotation.y=r.spin?s.time*29:r.spinner&&!r.fallen?spinAngle(r,s.time):0;
  p.rotation.z=r.fallen?Math.sign(r.kick||1)*Math.min(1.42,r.fallen*7):stride*.09;
  joints.forEach((joint,j)=>joint.rotation.x=stride*([1,-1,-1,1][j])*.95);p.updateMatrixWorld(true);for(const [part,batch] of parts)batch.setMatrixAt(batch.count++,part.matrixWorld);
  });

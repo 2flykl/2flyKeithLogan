@@ -112,13 +112,13 @@ export function routeScenes(scene,film){
   plazaLights.push(light);
   if(k===2){
     const crown=tree.clone();
-    crown.position.set(center(4222),height(4222),-4222);
+    crown.position.set(center(4200),height(4200),-4200);
     crown.scale.setScalar(2.8);
     finale.add(consolidate(crown,true));
     const dancing=new T.Group();
     for(let j=0;j<36;j++){
       const angle=j*Math.PI/18;
-      const x=Math.cos(angle)*16,q=4222+Math.sin(angle)*16;
+      const x=Math.cos(angle)*16,q=4200+Math.sin(angle)*16;
       const guest=person([0xdf3654,0x318876,0x9957ab,0xf6af31][j%4]);
       guest.position.set(center(q)+x,height(q),-q);
       guest.rotation.y=angle-Math.PI/2;

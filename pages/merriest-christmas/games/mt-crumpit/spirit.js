@@ -15,7 +15,7 @@ export function spirit(s) {
   const snow = Math.min(15, s.smashes);
   const giant = s.mission.boss.eyes * 5;
   const showers = s.mission.showers.reduce((sum, taps) => sum + Math.min(10, taps * 2), 0);
-  return Math.min(100, deliveries + snow + giant + showers);
+  return Math.min(100, deliveries + snow + giant + showers + Math.min(10,(s.mission.bonusDrops||0)*2));
 }
 
 export function launchShower(s, index) {
